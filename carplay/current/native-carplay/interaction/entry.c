@@ -1,0 +1,158 @@
+/* SPDX-License-Identifier: GPL-3.0-only. No hardware I/O. */
+#include "entry.h"
+#include <string.h>
+static int begin(struct cp_entry *p, uint64_t now, struct cp_entry_effect *e)
+{
+    if (!p || !e) return -1;
+    memset(e,0,sizeof(*e));
+    if (now<p->last) return -1;
+    p->last=now;
+    return 0;
+}
+static int emit(struct cp_entry *p, enum cp_entry_state state, unsigned actions,
+                uint64_t timeout, struct cp_entry_effect *e)
+{
+    if (p->operation==UINT32_MAX) { p->state=CP_E_FAULT;return -1; }
+    e->id=++p->operation;e->actions=actions;e->phone=p->phone;p->state=state;
+    p->deadline=UINT64_MAX-p->last<timeout?UINT64_MAX:p->last+timeout;
+    return 0;
+}
+static int restore(struct cp_entry *p, enum cp_entry_state after, int stop,
+                   struct cp_entry_effect *e)
+{
+    p->after_restore=after;p->stopping=!!stop;
+    return emit(p,CP_E_RESTORE,CP_E_RESTORE_STOCK|(stop?CP_E_STOP_SESSION:0),5000,e);
+}
+static int retry(struct cp_entry *p, struct cp_entry_effect *e)
+{ return emit(p,CP_E_BT_QUERY,CP_E_QUERY_BT,8000,e); }
+static int current(struct cp_entry *p, uint32_t id)
+{ return id && id==p->operation; }
+static int expired(struct cp_entry *p, struct cp_entry_effect *e)
+{
+    if (!p->deadline || p->last<p->deadline) return 0;
+    if (p->state==CP_E_RESTORE) { p->state=CP_E_FAULT;p->desired=0;return -1; }
+    p->desired=0;
+    if (restore(p,CP_E_BLOCKED,1,e)) return -1;
+    return 1;
+}
+void cp_entry_init(struct cp_entry *p, uint64_t now)
+{ memset(p,0,sizeof(*p));p->last=now; }
+int cp_entry_attach(struct cp_entry *p, uint64_t token, uint64_t now, struct cp_entry_effect *e)
+{
+    if (begin(p,now,e) || !token) return -1;
+    if (p->phone==token) return 0;
+    if (p->phone || p->state!=CP_E_IDLE) return -1;
+    p->phone=token;p->desired=1;return retry(p,e);
+}
+int cp_entry_detach(struct cp_entry *p, uint64_t token, uint64_t now, struct cp_entry_effect *e)
+{
+    uint64_t old;
+    if (begin(p,now,e) || !token) return -1;
+    if (p->phone!=token) return 0;
+    old=p->phone;p->phone=0;p->desired=0;p->ami=0;
+    /* Fault recovery is manual: do not turn an unconfirmed restoration into IDLE. */
+    if (p->state==CP_E_FAULT) return -1;
+    if (restore(p,CP_E_IDLE,1,e)) return -1;
+    e->phone=old;return 0;
+}
+int cp_entry_bluetooth(struct cp_entry *p, uint32_t id, uint64_t connected,
+                       int call, uint64_t now, struct cp_entry_effect *e)
+{
+    int rc;
+    if (begin(p,now,e)) return -1;
+    if (!current(p,id) || (p->state!=CP_E_BT_QUERY && p->state!=CP_E_BT_DOWN)) return 0;
+    rc=expired(p,e);if (rc) return rc<0?-1:0;
+    if (call) { p->desired=0;return restore(p,CP_E_BLOCKED,1,e); }
+    if (connected==p->phone) {
+        if (p->state==CP_E_BT_DOWN) return 0;
+        return emit(p,CP_E_BT_DOWN,CP_E_DISCONNECT_BT,10000,e);
+    }
+    return emit(p,CP_E_AMI,CP_E_SELECT_AMI,8000,e);
+}
+int cp_entry_selected(struct cp_entry *p, uint32_t id, int ami, uint64_t now, struct cp_entry_effect *e)
+{
+    int rc;
+    if (begin(p,now,e)) return -1;
+    if (!current(p,id) || p->state!=CP_E_AMI) return 0;
+    rc=expired(p,e);if (rc) return rc<0?-1:0;
+    if (!ami) { p->desired=0;return restore(p,CP_E_BLOCKED,1,e); }
+    p->ami=1;
+    if (p->ready) return emit(p,CP_E_PRESENT,CP_E_PRESENT_SESSION,5000,e);
+    p->session=1;rc=emit(p,CP_E_PREPARE,CP_E_PREPARE_SESSION,30000,e);
+    if (!rc) p->session_id=e->id;
+    return rc;
+}
+int cp_entry_prepared(struct cp_entry *p, uint32_t id, int auth, int frame,
+                      uint64_t now, struct cp_entry_effect *e)
+{
+    int rc;
+    if (begin(p,now,e)) return -1;
+    if (!current(p,id) || p->state!=CP_E_PREPARE) return 0;
+    rc=expired(p,e);if (rc) return rc<0?-1:0;
+    if (!auth || !frame) { p->desired=0;return restore(p,CP_E_BLOCKED,1,e); }
+    p->ready=1;return emit(p,CP_E_PRESENT,CP_E_PRESENT_SESSION,5000,e);
+}
+int cp_entry_completed(struct cp_entry *p, uint32_t id, int success, uint64_t now, struct cp_entry_effect *e)
+{
+    int rc;
+    if (begin(p,now,e)) return -1;
+    if (!current(p,id) || (p->state!=CP_E_PRESENT && p->state!=CP_E_RESTORE)) return 0;
+    rc=expired(p,e);if (rc) return rc<0?-1:0;
+    if (!success) {
+        p->desired=0;
+        if (p->state==CP_E_RESTORE) { p->state=CP_E_FAULT;return -1; }
+        return restore(p,CP_E_BLOCKED,1,e);
+    }
+    if (p->state==CP_E_PRESENT) { p->state=CP_E_ACTIVE;p->deadline=0;return 0; }
+    if (p->stopping) p->session=p->ready=0;
+    else if (!p->ready && p->session) return restore(p,CP_E_BLOCKED,1,e);
+    p->state=p->after_restore;p->deadline=0;
+    if (p->phone && p->desired && p->state==CP_E_PAUSED) return retry(p,e);
+    return 0;
+}
+int cp_entry_media(struct cp_entry *p, uint64_t press, uint64_t now, struct cp_entry_effect *e)
+{
+    int rc;
+    if (begin(p,now,e) || !press) return -1;
+    if (!p->phone || p->state==CP_E_FAULT) return 0;
+    if (press<=p->last_press) return 1;
+    p->last_press=press;
+    rc=expired(p,e);if (rc) return rc<0?0:1;
+    if (p->state==CP_E_RESTORE) {
+        if (p->after_restore==CP_E_PAUSED) p->desired=!p->desired;
+        return 1;
+    }
+    if (p->desired) {
+        p->desired=0;
+        return restore(p,CP_E_PAUSED,!p->ready,e)?-1:1;
+    }
+    p->desired=1;
+    return retry(p,e)?-1:1;
+}
+int cp_entry_stock_requested(struct cp_entry *p, uint64_t now, struct cp_entry_effect *e)
+{
+    if (begin(p,now,e)) return -1;
+    p->desired=0;p->ami=0;
+    if (!p->phone || p->state==CP_E_FAULT) return 0;
+    if (p->state==CP_E_RESTORE) return 0;
+    return restore(p,CP_E_PAUSED,!p->ready,e);
+}
+int cp_entry_tick(struct cp_entry *p, uint64_t now, struct cp_entry_effect *e)
+{
+    int rc;
+    if (begin(p,now,e)) return -1;
+    if (p->state==CP_E_FAULT) return -1;
+    rc=expired(p,e);return rc<0?-1:0;
+}
+int cp_entry_session_failed(struct cp_entry *p, uint32_t session_id, uint64_t now, struct cp_entry_effect *e)
+{
+    if (begin(p,now,e)) return -1;
+    if (!session_id || session_id!=p->session_id || !p->session) return 0;
+    p->desired=0;p->ready=0;
+    if (p->state==CP_E_FAULT) return -1;
+    /* During restore the adapter must finish its outstanding restoration first.
+     * The remote failure must already quiesce output. STOP is still required:
+     * leave session set so completion can schedule a second cleanup if needed. */
+    if (p->state==CP_E_RESTORE) { p->after_restore=CP_E_BLOCKED;return 0; }
+    return restore(p,CP_E_BLOCKED,1,e);
+}

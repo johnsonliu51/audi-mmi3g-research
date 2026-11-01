@@ -1,38 +1,50 @@
-# Audi MMI 3G research notes
+# Audi MMI 3G research
 
-Audi MMI 3G / QNX / SH4 的实验记录与复现入口。当前为研究资料库，不是可安装的 CarPlay 产品，也不是刷机包。
+Native CarPlay receiver research, QNX/SH runtime experiments, and historical
+MMI emulator work. The active vehicle target is **HN+_CN_AU3G_K0742 / QNX 6.3.2 /
+SH7785 little-endian**.
 
-## 已验证的进展
+**No real iPhone CarPlay session has been demonstrated on the MMI.** This
+repository is research source and documentation, not an installable CarPlay
+product, a firmware update, or evidence of universal iPhone/iOS compatibility.
 
-- K0942 固件可正确提取并解析 QNX SH/LZO IFS。
-- 定制 SH7785/QEMU 实验运行到了真实 NVIDIA 图形驱动链，日志出现 800×480、32bpp 模式设置。
-- 对 `devg-nv` 取指与实际装载基址进行了核对。
-- 找到 `nMSDKIPC` 与完整 EFS 媒体服务依赖，明确下一步验证顺序。
-- K0742 回传日志证明最小原生诊断完成并返回 0；仅验证有限运行时检查，不是 CarPlay 会话，见 [证据与限制](carplay/docs/K0742_NATIVE_RUNTIME_20261028.md)。
+## Latest results — 2026-11-01
 
-## 尚未实现
+| Area | Verified result | Limit |
+| --- | --- | --- |
+| Native display | Visible RGB patterns and local H.264 motion video; normal return to the original interface | Local samples, not phone video; failure-path restoration remains incomplete |
+| Decode/display pipeline | 800×480 H.264 sample to 320×192 displayed output, about 11.6 fps in one short run | Not full-screen, sustained performance, or CarPlay compatibility |
+| Native crypto | QNX random service enabled P-256 and synthetic TLS 1.2 tests without a PC-provided seed; owned service cleanup passed | No production entropy assessment and no phone authentication on the MMI |
+| iPhone USB | Three settled reads confirmed configuration 2 and original phone-specific audio/media owners | No safe release/rebuild backend or verified NCM link |
+| Session integration | Desktop Pair-Verify, encrypted RTSP, TCP video, AEAD and H.264 integration tests passed | Synthetic wired peer/identity, not a real-phone session |
+| IPv6 | Eight host Ethernet-frame scenarios passed; SH executable built | Original/private MMI stacks reject IPv6 sockets; corrected SH replay still untested |
 
-- `gf_dev_attach()` 仍失败，未取得经过验证的真实 MMI framebuffer。
-- 没有真实数值胎压页面、完整 MMI 桌面或 CarPlay 成功运行的证据。
-- 截图重绘、资源存在、编译成功和进程启动均不等于实机功能成功。
+An independent Windows-to-iPhone authentication experiment previously received
+positive iAP2 results. That evidence is separate from MMI execution and from a
+complete CarPlay session. Accessory identities are not distributed.
 
-详见 [模拟器阶段报告](docs/simulator-status.md) 和 [复现路线](docs/reproduction.md)。
+## Source and documentation
 
-## 原生 CarPlay 专项
+- [Current source snapshot and portable checks](carplay/current/README.md)
+- [Detailed verification status](carplay/docs/STATUS-20261101.md)
+- [Remaining work](carplay/docs/ROADMAP-20261101.md)
+- [Source provenance and licenses](carplay/current/THIRD_PARTY_NOTICES.md)
+- [Earlier emulator work](docs/simulator-status.md)
+- [Earlier reproduction notes](docs/reproduction.md)
 
-[CarPlay 研究源码与进度](carplay/README.md)：协议核心、构建审计工具及 SD 诊断阶段记录。尚未完成可用接收器，不是可安装的 CarPlay 产品。
+The long-term goal is an iPhone connected through AMI, native CarPlay display,
+MEDIA-key switching back to the original system, and original behavior when no
+phone is present. Automatic switching, Bluetooth handoff, native audio/knob
+integration and SD-free startup networking are not implemented and verified.
 
-## 发布范围
+## Publication scope
 
-不包含原厂固件、固件解包出的专有二进制、内存转储、凭据、个人信息和用户车辆标识。
-公开原始自编代码前必须完成内容与许可证核查。第三方代码保留其原许可证和归属，不随意重新许可。
-第一版公开的是已核查的阶段记录；定制源码的私有归档正在核对，尚未完成公开源码发布，不应把本仓库描述为完整可构建模拟器。
+This update publishes English documentation and reviewed research source.
+Original firmware, extracted proprietary components, QNX SDK/tools, raw vehicle
+logs, memory dumps, account credentials, device identifiers, private keys and
+pairing records are excluded. No vehicle flashing or automatic deployment is
+performed by publishing this repository. Third-party source retains its license.
 
-## 安全边界
-
-只在隔离副本上研究。不要将模拟器镜像写入量产车机。K0942 的静态结论不自动适用于其他区域或 P0710。
-
-## 更新规则
-
-只发布有证据的新进展。每次更新写清验证环境、方法、结果及仍未解决的问题；未知结果不提升为成功。
-不自动触发车辆操作、刷机、远程服务修改或大规模下载。
+Older documents remain historical records. Use the dated current status above
+when older notes disagree. Experimental code and successful builds must never
+be reported as real-phone CarPlay success.

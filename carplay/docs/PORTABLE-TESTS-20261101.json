@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-01",
+  "passed": true,
+  "compiler": "TinyCC 0.9.27, Windows x64",
+  "suites": {
+    "core": {
+      "state_cases": 19,
+      "der_cases": 5,
+      "fuzz_inputs": 50000
+    },
+    "session": {
+      "synthetic_ami_policy_scenarios": 10
+    },
+    "entry": {
+      "synthetic_cases": 43
+    }
+  },
+  "phone_tested": false,
+  "vehicle_contacted": false,
+  "scope": "Standalone portable units from this publication staging snapshot; not full receiver, SH runtime or real phone compatibility"
+}
