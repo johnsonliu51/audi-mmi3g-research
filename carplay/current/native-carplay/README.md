@@ -1,12 +1,15 @@
 # Native receiver source
 
-Research C sources, headers, synthetic-peer tests and licensed decoder/crypto dependencies.
-The original core is version 0.4; isolated 0.6 integration sources are under
-`../experiments/media-bridge`. They have not replaced the installed Lab 0.1.
-There is no complete phone-to-display runtime backend. In particular, `--run`
-must not be described as a usable CarPlay application.
+Research C sources, headers, synthetic-peer tests and licensed decoder/crypto
+dependencies. The original core is version 0.4. Isolated 0.6 integration work
+is under ../experiments/media-bridge.
 
-Run the portable checks with `python tests/run_portable.py` from `carplay/current`.
-The archived `tests/run_*_tests.py` scripts record the original Windows laboratory
-layout and require local compiler tools and, for some suites, generated fixtures.
-They are retained as test source, not a turnkey public test harness.
+The interaction policy in interaction/ models the requested MMI source-menu
+and key behavior. It is not linked into the released receiver. No original MMI
+key/source adapter, iPhone App-launch control or complete phone-to-display
+runtime backend is included. A successful build must not be described as a
+usable CarPlay application.
+
+Run portable checks with python tests/run_portable.py from carplay/current.
+The archived tests/run_*_tests.py scripts record the original Windows
+laboratory layout and may require local compilers or generated fixtures.

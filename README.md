@@ -1,50 +1,49 @@
-# Audi MMI 3G research
+# Audi MMI 3G Native CarPlay Research
 
-Native CarPlay receiver research, QNX/SH runtime experiments, and historical
-MMI emulator work. The active vehicle target is **HN+_CN_AU3G_K0742 / QNX 6.3.2 /
-SH7785 little-endian**.
+Research into a native wired CarPlay receiver for Audi MMI 3G Plus. The active
+vehicle target is **HN+_CN_AU3G_K0742 / QNX 6.3.2 / SH7785 little-endian**.
 
-**No real iPhone CarPlay session has been demonstrated on the MMI.** This
-repository is research source and documentation, not an installable CarPlay
-product, a firmware update, or evidence of universal iPhone/iOS compatibility.
+**A real iPhone CarPlay session has not yet been demonstrated on this MMI.**
+This repository contains research source, offline tests and evidence summaries.
+It is not an installable receiver, firmware image or compatibility claim for
+all iPhones and iOS versions.
 
-## Latest results — 2026-11-01
+## Latest results — 2026-11-19
 
-| Area | Verified result | Limit |
+| Area | Result | Current limit |
 | --- | --- | --- |
-| Native display | Visible RGB patterns and local H.264 motion video; normal return to the original interface | Local samples, not phone video; failure-path restoration remains incomplete |
-| Decode/display pipeline | 800×480 H.264 sample to 320×192 displayed output, about 11.6 fps in one short run | Not full-screen, sustained performance, or CarPlay compatibility |
-| Native crypto | QNX random service enabled P-256 and synthetic TLS 1.2 tests without a PC-provided seed; owned service cleanup passed | No production entropy assessment and no phone authentication on the MMI |
-| iPhone USB | Three settled reads confirmed configuration 2 and original phone-specific audio/media owners | No safe release/rebuild backend or verified NCM link |
-| Session integration | Desktop Pair-Verify, encrypted RTSP, TCP video, AEAD and H.264 integration tests passed | Synthetic wired peer/identity, not a real-phone session |
-| IPv6 | Eight host Ethernet-frame scenarios passed; SH executable built | Original/private MMI stacks reject IPv6 sockets; corrected SH replay still untested |
+| Local MMI display | RGB patterns and motion video from a local H.264 test played with normal color and returned to the stock UI | Local test media, not iPhone video |
+| MMI video decode | Short software decode samples reported about 44.6 fps at 640×360 and 31.0 fps at 800×480 | Short samples only. Sustained CarPlay display rate is unverified |
+| iPhone USB | On one MMI capture, the phone advertised six configurations after a mode transition, up from four. Configuration 5 contains two CDC-NCM functions | No successful bidirectional phone IPv6 session or CarPlay authentication |
+| Direct receiver r4 | QNX SH build and offline replay passed. The candidate was staged to SD for a real phone picture trial | That real phone trial has not yet been verified |
+| HMI interaction policy | 71 scripted state and key-routing checks passed. The isolated policy compiled for QNX SH | No original MMI key or menu adapter, and no tested iPhone App launch command |
+| Desktop authentication | iOS 17.7 accepted a separate desktop MFi/iAP2 identification experiment | The MMI has not accepted a real iPhone authentication |
+| Instrument guidance | Static inspection found K0742 navigation-module names related to a cluster adapter | No route guidance field mapping or instrument output path has been verified |
 
-An independent Windows-to-iPhone authentication experiment previously received
-positive iAP2 results. That evidence is separate from MMI execution and from a
-complete CarPlay session. Accessory identities are not distributed.
+See the [current status](carplay/docs/STATUS-20261119.md), [vehicle test roadmap](carplay/docs/ROADMAP-20261119.md), [menu and control specification](carplay/docs/MENU-NAV-TEL-CLUSTER-20261119.md), and [source-only publication note](carplay/docs/PUBLICATION-20261119.md).
 
-## Source and documentation
+## Requested user experience
 
-- [Current source snapshot and portable checks](carplay/current/README.md)
-- [Detailed verification status](carplay/docs/STATUS-20261101.md)
-- [Remaining work](carplay/docs/ROADMAP-20261101.md)
+- Connecting an iPhone through AMI should start CarPlay automatically once the wired session and first frame are ready.
+- Every physical MEDIA press should open the original media-source menu. The existing AMI source is to be labelled CarPlay. Selecting it returns to the active iPhone session.
+- While a usable CarPlay session exists, NAV should open Apple Maps and TEL should open CarPlay Phone. Otherwise, those keys retain their original MMI behavior.
+- Instrument guidance should first match fields the vehicle already shows for factory navigation, such as the next-turn arrow, distance and road name. Full map display is a separate hardware and data-path question.
+
+The policy model documents those key-routing rules, but the original MMI menu,
+physical-key and instrument adapters are not implemented. Older dated documents
+may describe an earlier MEDIA toggle proposal.
+
+## Source and publication scope
+
+- [CarPlay source snapshot and build notes](carplay/current/README.md)
+- [Detailed verification status](carplay/docs/STATUS-20261119.md)
+- [Remaining work](carplay/docs/ROADMAP-20261119.md)
 - [Source provenance and licenses](carplay/current/THIRD_PARTY_NOTICES.md)
 - [Earlier emulator work](docs/simulator-status.md)
 - [Earlier reproduction notes](docs/reproduction.md)
 
-The long-term goal is an iPhone connected through AMI, native CarPlay display,
-MEDIA-key switching back to the original system, and original behavior when no
-phone is present. Automatic switching, Bluetooth handoff, native audio/knob
-integration and SD-free startup networking are not implemented and verified.
-
-## Publication scope
-
-This update publishes English documentation and reviewed research source.
-Original firmware, extracted proprietary components, QNX SDK/tools, raw vehicle
-logs, memory dumps, account credentials, device identifiers, private keys and
-pairing records are excluded. No vehicle flashing or automatic deployment is
-performed by publishing this repository. Third-party source retains its license.
-
-Older documents remain historical records. Use the dated current status above
-when older notes disagree. Experimental code and successful builds must never
-be reported as real-phone CarPlay success.
+This is a source-only research project. Original firmware, extracted
+proprietary components, QNX SDK/tool archives, raw vehicle logs, credentials,
+device identifiers, pairing records and private keys are not published.
+Experimental source or a successful local test must not be described as a
+real-phone CarPlay session.
