@@ -8,7 +8,7 @@ This repository contains research source, offline tests and evidence summaries.
 It is not an installable receiver, firmware image or compatibility claim for
 all iPhones and iOS versions.
 
-## Latest results — 2026-11-19
+## Latest results — 2026-11-20
 
 | Area | Result | Current limit |
 | --- | --- | --- |
@@ -18,9 +18,9 @@ all iPhones and iOS versions.
 | Direct receiver r4 | QNX SH build and offline replay passed. The candidate was staged to SD for a real phone picture trial | That real phone trial has not yet been verified |
 | HMI interaction policy | 71 scripted state and key-routing checks passed. The isolated policy compiled for QNX SH | No original MMI key or menu adapter, and no tested iPhone App launch command |
 | Desktop authentication | iOS 17.7 accepted a separate desktop MFi/iAP2 identification experiment | The MMI has not accepted a real iPhone authentication |
-| Instrument guidance | Static inspection found K0742 navigation-module names related to a cluster adapter | No route guidance field mapping or instrument output path has been verified |
+| Cross-platform instrument display | The MHI2 AltScreen project demonstrated live CarPlay maps on a MU1440 Virtual Cockpit through stream 111 and MOST150 | Its MHI2 hardware path has not been verified on K0742 |
 
-See the [current status](carplay/docs/STATUS-20261119.md), [vehicle test roadmap](carplay/docs/ROADMAP-20261119.md), [menu and control specification](carplay/docs/MENU-NAV-TEL-CLUSTER-20261119.md), and [source-only publication note](carplay/docs/PUBLICATION-20261119.md).
+See the [current status](carplay/docs/STATUS-20261119.md), [vehicle test roadmap](carplay/docs/ROADMAP-20261119.md), [menu and control specification](carplay/docs/MENU-NAV-TEL-CLUSTER-20261119.md), [MHI2 AltScreen portability review](carplay/docs/MHI2-ALTSCREEN-PORTABILITY-20261120.md), and [source-only publication note](carplay/docs/PUBLICATION-20261119.md).
 
 ## Requested user experience
 
