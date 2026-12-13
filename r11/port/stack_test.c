@@ -1096,16 +1096,21 @@ static int prepare_auth(char **argv,struct receiver_auth *auth,struct cp_airplay
 static int open_paired_link(struct cp_phone *phone,struct cp_plist *pair,char **argv,
                             mmi_ld_stream *stream,const struct cp_wired_config *config,
                             struct mmi_carkit_live **link,const char **stage,int enroll){
- unsigned i;char error[192];
+ unsigned i;char error[192];uint64_t pair_started=now(NULL);
  *stage=begin_stage("phone_pair_check");
  for(i=0;i<13;i++){
-  int pairing_rc=cp_phone_pair_check(phone,pair,enroll);
+  uint64_t t=now(NULL);
+  int pairing_rc;
+  if(live_stop||!pair_started||t<pair_started||t-pair_started>=75000u)return 57;
+  /* The initial user-consent dialog can take much longer than a normal RPC.
+   * Repeat only explicit pending responses, not refusal or transport error. */
+  pairing_rc=cp_phone_pair_check_wait(phone,pair,enroll,i==0&&enroll?45000u:5000u);
   printf("pair_check_attempt=%u result=%d\n",i+1,pairing_rc);
   if(!pairing_rc)break;
   if(pairing_rc!=CP_LD_PENDING||live_stop){return 56;}
   pause_ms(NULL,2000);
  }
- if(i==13){return 57;}
+ if(i==13||live_stop){return 57;}
  *stage=begin_stage("carkit_tls");error[0]=0;
  if(cp_carkit_open(phone,pair,argv[4],argv[4],stream,error,sizeof error)){printf("carkit_open_failed detail=%s\n",error);return 47;}
  *stage=begin_stage("carkit_link");
@@ -1169,7 +1174,21 @@ int main(int argc,char **argv){
  if(automatic){
   unsigned wanted=anchor.network.configuration;
   stage=begin_stage("usb_configuration");
-  if(!original||!wanted){rc=45;goto done;}
+  if(!original&&wanted){
+   unsigned observation;
+   struct mmi_phone_snapshot settled;
+   puts("usb_configuration=waiting_for_nonzero");
+   for(observation=0;observation<10&&!live_stop;observation++){
+    pause_ms(NULL,500);memset(&settled,0,sizeof settled);
+    if(take_snapshot(&c,&settled)||!settled.phones)continue;
+    if(settled.phones!=1||settled.bus!=anchor.bus||!identity(&anchor,&settled)){rc=13;goto done;}
+    if(settled.configuration&&settled.network_present&&same_network(&anchor.network,&settled.network)){
+     anchor=settled;flow.phone=settled;original=settled.configuration;break;
+    }
+   }
+   printf("usb_configuration_settle configuration=%u\n",original);
+  }
+  if(!original||!wanted||live_stop){rc=45;goto done;}
   if(original!=wanted){
    choose_config(&c,&anchor,wanted,0);
    if(c.selected_from==original)selected=c.selected_to;

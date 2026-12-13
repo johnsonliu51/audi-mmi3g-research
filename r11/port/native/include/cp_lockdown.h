@@ -14,6 +14,8 @@ int cp_ld_pair(mmi_ld_channel *,const struct cp_plist *public_pair_record,struct
 /* Checks the actual phone public key before transmitting pairing identity.
  * One fresh connection, one optional Pair attempt; caller owns retry policy. */
 int cp_phone_pair_check(struct cp_phone *,const struct cp_plist *,int enroll);
+/* Pair response budget only; does not change device consent or validation. */
+int cp_phone_pair_check_wait(struct cp_phone *,const struct cp_plist *,int enroll,uint32_t pair_wait_ms);
 struct cp_carkit;
 /* Pair record fields: HostID, SystemBUID, RootPrivateKey, RootCertificate.
  * No MFi identity needed to open Lockdown; MFi occurs later over iAP2.

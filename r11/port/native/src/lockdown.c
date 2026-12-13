@@ -131,11 +131,11 @@ int cp_ld_pair(mmi_ld_channel *channel,const struct cp_plist *pair,struct cp_pli
     if (now<start || now-start>=timeout) return MMI_LD_TIMEOUT;
     return send_pair(channel,pair,response,timeout-(uint32_t)(now-start));
 }
-int cp_phone_pair_check(struct cp_phone *phone,const struct cp_plist *pair,int enroll)
+int cp_phone_pair_check_wait(struct cp_phone *phone,const struct cp_plist *pair,int enroll,uint32_t pair_wait_ms)
 {
     mmi_ld_stream stream;mmi_ld_channel channel;struct cp_plist *response;
     const unsigned char *expected,*actual;size_t en,an;int id,rc;
-    if(!phone||!pair||(enroll!=0&&enroll!=1))return CP_LD_MALFORMED;
+    if(!phone||!pair||(enroll!=0&&enroll!=1)||!pair_wait_ms||pair_wait_ms>60000u)return CP_LD_MALFORMED;
     id=cp_plist_find(pair,0,"DevicePublicKey");expected=cp_plist_bytes(pair,id,&en);
     if(!expected||pair->nodes[id].kind!=CP_P_DATA||en<128||en>16384)return CP_LD_MALFORMED;
     response=malloc(sizeof *response);if(!response)return -1;
@@ -150,10 +150,19 @@ int cp_phone_pair_check(struct cp_phone *phone,const struct cp_plist *pair,int e
     if(rc){printf("pair_recheck_query=%d\n",rc);goto done;}
     id=cp_plist_find(response,0,"Value");actual=cp_plist_bytes(response,id,&an);
     if(!actual||response->nodes[id].kind!=CP_P_DATA||an!=en||memcmp(actual,expected,en)){rc=CP_LD_MALFORMED;goto done;}
-    if(enroll){puts("pair_device_key_match=1");rc=send_pair(&channel,pair,response,5000);}
+    if(enroll){
+        uint64_t began=channel.stream.now_ms(channel.stream.context),ended;
+        puts("pair_device_key_match=1");
+        printf("pair_request_wait_ms=%lu\n",(unsigned long)pair_wait_ms);
+        rc=send_pair(&channel,pair,response,pair_wait_ms);
+        ended=channel.stream.now_ms(channel.stream.context);
+        printf("pair_request_result=%d elapsed_ms=%lu\n",rc,(unsigned long)(ended>=began?ended-began:0));
+    }
 done:
     mmi_ld_close(&channel);memset(response,0,sizeof *response);free(response);return rc;
 }
+int cp_phone_pair_check(struct cp_phone *phone,const struct cp_plist *pair,int enroll)
+{ return cp_phone_pair_check_wait(phone,pair,enroll,5000u); }
 struct cp_carkit { mmi_ld_channel lockdown;mmi_ld_stream service; };
 static ptrdiff_t service_read(void *p,uint8_t *b,size_t n,uint32_t timeout) { struct cp_carkit *c=p;return c->service.read(c->service.context,b,n,timeout); }
 static ptrdiff_t service_write(void *p,const uint8_t *b,size_t n,uint32_t timeout) { struct cp_carkit *c=p;return c->service.write(c->service.context,b,n,timeout); }

@@ -4,6 +4,21 @@ This directory contains the complete R11 receiver source for HN+_CN_AU3G_K0742 o
 
 **Verification on December 13, 2026.** The receiver built from this tree matched the 514,102-byte receiver on the prepared diagnostic card byte for byte. R11 has yet to run on the vehicle. The [field results](../docs/field-results.md) cover the earlier R10 vehicle run, including IPv6 neighbor discovery and the missing accessory identity.
 
+## Pairing reliability candidate (not a release)
+
+This branch addresses the field blockers `phone_pair_check` (56) and
+`usb_configuration` (45). It allows a longer initial user-consent response,
+retains explicit refusal and transport-error exits, adds non-secret transport
+diagnostics, and observes transient configuration zero without forcing a USB
+configuration write. The original USB ACK timeout is unchanged; absence of an
+ACK is not equivalent to user consent.
+
+The original binary digest and card checksums below describe clean1 only.
+Build and test the modified receiver before use. The existing installer scripts
+intentionally remain unchanged and will reject a changed binary until a new
+verified application package is prepared. No QNX build, hardware trial, or
+successful phone authentication is claimed for this branch.
+
 ## Check out the source
 
 Use Git with submodules. GitHub's source ZIP omits the contents of the pinned lwIP submodule.

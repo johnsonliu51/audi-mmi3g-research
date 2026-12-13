@@ -22,7 +22,7 @@ static int send_usb(void *p,const uint8_t *data,size_t length,uint32_t timeout)
 static void mux_diagnostic(void *context,const char *event,uint32_t a,uint32_t b)
 {
     (void)context;
-    if (!strcmp(event,"mux.host.error") || !strcmp(event,"mux.host.state"))
+    if (!strcmp(event,"mux.host.error") || !strcmp(event,"mux.host.state") || !strcmp(event,"mux.conn.error"))
         fprintf(stderr,"%s a=%lu b=%lu\n",event,(unsigned long)a,(unsigned long)b);
 }
 static void close_usb(void *p)
@@ -44,7 +44,7 @@ static ptrdiff_t receive_stream(void *context,uint8_t *data,size_t length,uint32
     for (;;) {
         n=0;rc=mmi_mux_host_receive(&p->host,c->handle,data,length,&n,now());
         if (n) return (ptrdiff_t)n;
-        if (rc==MMI_MUX_HOST_EOF) return 0;if (rc<0) return -1;
+        if (rc==MMI_MUX_HOST_EOF) return 0;if (rc<0) { fprintf(stderr,"mux_stream_receive_error=%d\n",rc);return rc==MMI_MUX_HOST_TIMEOUT?-2:-1; }
         rc=pump(p,start,timeout);if (rc) return rc;
     }
 }
@@ -54,7 +54,7 @@ static ptrdiff_t send_stream(void *context,const uint8_t *data,size_t length,uin
     if (!data || !length || !timeout || timeout>300000 || !start) return -1;
     for (;;) {
         n=0;rc=mmi_mux_host_send(&p->host,c->handle,data,length,&n,now());
-        if (rc<0) return -1;if (n) return (ptrdiff_t)n;
+        if (rc<0) { fprintf(stderr,"mux_stream_send_error=%d\n",rc);return rc==MMI_MUX_HOST_TIMEOUT?-2:-1; }if (n) return (ptrdiff_t)n;
         rc=pump(p,start,timeout);if (rc) return rc;
     }
 }
