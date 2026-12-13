@@ -6,6 +6,10 @@
 
 The current target is HN+_CN_AU3G_K0742 on QNX 6.3.2 / SH7785. Other firmware trains and hardware are not supported by the present evidence. Do not use the source ZIP on a factory head unit, enter firmware update mode, or attempt installation while driving.
 
+## Supply your MFi identity
+
+Copy your own authorized, matching `identity.pk8` and `certificate.p7b` into the root-level `mfi/` directory on the local SD card, not to GitHub. The directory and filename instructions are included in [r11/card/mfi/README.md](../r11/card/mfi/README.md). When the existing diagnostic entry runs the updater successfully, `joint-diag/run.sh` automatically invokes `provision-mfi.sh` to import both files. An empty folder or missing file stops the credential step. A different existing identity will not be overwritten. On a subsequent connection the receiver uses the imported identity for the accessory authentication exchange; successful import is not proof that the iPhone accepts it or completes CarPlay authentication.
+
 ## Existing development card
 
 The checked-in updater sources correspond to the clean1 card and its local credential-import revision. They include:
@@ -29,7 +33,7 @@ Before publishing a single downloadable end-user SD archive:
 2. Verify a complete real session: authorized accessory authentication, user-approved phone pairing, decoded and visible iPhone video, controls, audio, and return to factory UI.
 3. Implement and validate an authorized, firmware-specific installation entry for an unmodified compatible MMI. Do not rely on the earlier project menu already being installed.
 4. Include the redistributable compiled receiver, required helpers and runtime, menu assets, validated manifest, automatic compatibility/storage checks, transactional installation, rollback/uninstall, and a usable result receipt. Handle missing sync or power interruption explicitly. Reject unsupported firmware without changing it.
-5. Resolve authorized accessory provisioning without shared private keys or a technical workflow for ordinary users. Respect runtime and firmware redistribution terms.
+5. Validate automatic import of owner-supplied authorized credentials from the SD card, with no shared private keys or manual terminal workflow. Respect runtime and firmware redistribution terms.
 6. Test a fresh install on a stock supported unit, repeated installation, unsupported targets, interrupted install, recovery, removal and complete live functionality. Publish the archive and SHA-256 only after passing these checks.
 
 The clean1 binary checksums remain intentionally unchanged. The latest pairing candidate has not been cross-compiled, and no user-ready ZIP is claimed.
