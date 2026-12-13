@@ -2,7 +2,7 @@
 
 This directory contains the complete R11 receiver source for HN+_CN_AU3G_K0742 on QNX 6.3.2, little-endian SH7785. It also contains the application updater scripts and the source for three supporting utilities.
 
-**Verification on December 13, 2026.** The receiver built from this tree matched the 514,102-byte receiver on the prepared diagnostic card byte for byte. R11 has yet to run on the vehicle. The [field results](../docs/field-results.md) cover the earlier R10 vehicle run, including IPv6 neighbor discovery and the missing accessory identity.
+**Verification on December 13, 2026.** The original clean1 receiver matched the 514,102-byte receiver on the prepared diagnostic card byte for byte before the pairing changes. The [field results](../docs/field-results.md) now include installation and two R11 clean1 phone sessions. Pairing and live CarPlay remain unverified.
 
 ## Pairing reliability candidate (not a release)
 
@@ -57,6 +57,12 @@ a41bfeafa604b39299b64095ab351d28ce3a1885a6ad8e9411a96cb5d0204d10
 ```
 
 The build script compiles the receiver only. It uses [qnx-sources.txt](qnx-sources.txt) for link order. The older root-level build compiles a different program.
+
+## Build environment checkpoint (December 13, 2026)
+
+The developer prepared a Windows WSL2 Ubuntu environment, obtained the QNX Momentics 6.3.2 Linux installation image (`6.3.2-linux-200709062316.iso`), mounted it read-only and successfully started its InstallShield console installer. Installation stopped at the license-key prompt. The installed SDK, SH compiler, target libraries and cross-build have not yet been verified. SDK installation and cross-compilation are deferred pending a valid license and further testing.
+
+After SDK setup, rerun the host checks, build the SH little-endian receiver, verify the new executable and prepare a new application package with matching checksums and preserved rollback. Do not substitute the candidate binary into the original clean1 card package without updating and verifying the package. The SDK installer, license keys, credentials and private diagnostic data are not part of the repository.
 
 ## Source map
 
