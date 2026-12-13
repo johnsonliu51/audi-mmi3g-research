@@ -21,4 +21,7 @@ private/
 *.mobileprovision
 phone.plist
 mfi/
+!/r11/card/mfi/
+/r11/card/mfi/*
+!/r11/card/mfi/README.md
 r8-lab/
