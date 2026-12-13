@@ -2,9 +2,11 @@
 
 This directory contains the complete R11 receiver source for HN+_CN_AU3G_K0742 on QNX 6.3.2, little-endian SH7785. It also contains the application updater scripts and the source for three supporting utilities.
 
-**Verification on December 13, 2026.** The original clean1 receiver matched the 514,102-byte receiver on the prepared diagnostic card byte for byte before the pairing changes. The [field results](../docs/field-results.md) now include installation and two R11 clean1 phone sessions. Pairing and live CarPlay remain unverified.
+**Verification on December 13, 2026.** The original clean1 receiver matched the 514,102-byte receiver on the prepared diagnostic card byte for byte before the pairing changes. The [field results](../docs/field-results.md) now include installation and two R11 clean1 phone sessions. The MFi credential-import interface and subsequent local identity loading passed a vehicle test. Full Lockdown pairing, peer MFi authentication and live CarPlay remain unverified. The consolidated importer requires separate vehicle regression testing.
 
-## Pairing reliability candidate (not a release)
+## Next research priority: Lockdown pairing (candidate, not a release)
+
+Local MFi import is a completed feature milestone on the test vehicle, with successful installer and receiver-open logs. The active protocol blocker is the Lockdown pairing response at `phone_pair_check` (56) following the reported iPhone trust approval. See the [field evidence](../docs/field-results.md). The separate USB configuration-zero issue also requires validation.
 
 The current development source addresses the field blockers `phone_pair_check` (56) and
 `usb_configuration` (45). It allows a longer initial user-consent response,
