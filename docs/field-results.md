@@ -13,7 +13,7 @@ The counts below are Ethernet frames from the MMI's perspective. A dash means th
 | R8 | 19 / 4 | Yes | USBMUX version negotiation succeeded. A read timed out before the first pairing request. The session reported 44, then the process terminated with a segmentation fault (139). |
 | R9 hw1 | - | - | The mode request timed out at USB full speed. A later USBMUX write transferred zero of 20 bytes. The process exited with code 142. |
 | R10 av2 | 17 / 4 | Yes | A missing local accessory identity stopped the session with code 40. USBMUX and pairing were never attempted. The launcher completed. |
-| R11 clean1, pairing run | 11 / 4 | Yes | Phone key matched; pairing response failed with a USB receive error (`phone_pair_check`, 56). |
+| R11 clean1, pairing run | 11 / 4 | Yes | Phone key matched; pairing response failed after a zero-byte USB completion (`phone_pair_check`, 56). |
 | R11 clean1, configuration run | - | - | A post-mode-change snapshot reported configuration zero (`usb_configuration`, 45). |
 
 R8 and R10 used configuration 6, CDC-NCM control interface 5 and data interface 6. Both restored USB configuration 1. These short runs establish link-local connectivity. Sustained network throughput and the R8 timeout and crash remain open questions.
@@ -48,13 +48,27 @@ r11_local_identity=opened identity_is_not_peer_acceptance=1
 
 **Next milestone: Lockdown pairing.** The following phone-session evidence identifies the current blocker; it does not indicate a failed MFi credential import.
 
-In one phone session, USBMUX opened, the phone public key was retrieved, and a RAM pairing record was generated. The driver reported seeing the iPhone trust dialog and accepting it. The log recorded `pair_device_key_match=1`, a USB receive failure with zero bytes transferred, `pair_check_attempt=1 result=-2`, and `phone_pair_check` exit 56. The subsequent NCM test reported 11 received and 4 transmitted Ethernet frames and successful IPv6 neighbor discovery. The trust dialog and matching public key do not establish completed pairing or accessory authentication.
+In one phone session, USBMUX opened, the phone public key was retrieved, and a RAM pairing record was generated. The driver reported seeing the iPhone trust dialog and accepting it. The log recorded `pair_device_key_match=1`, a zero-byte USB completion, `pair_check_attempt=1 result=-2`, and `phone_pair_check` exit 56. The subsequent NCM test reported 11 received and 4 transmitted Ethernet frames and successful IPv6 neighbor discovery. The trust dialog and matching public key do not establish completed pairing or accessory authentication.
 
 In another session the mode request completed, but the subsequent snapshot reported USB configuration zero. The receiver stopped at `usb_configuration` with exit 45, before checking local identity. No decoded phone frames were reported. A transient enumeration state is a hypothesis, not an established cause.
 
-The [pairing reliability candidate](../r11/README.md) increases the first pairing response budget, retries only explicit pending responses, adds transport diagnostics, and briefly observes configuration zero before failing. It does not change the USB ACK timeout or bypass phone consent. It has not been cross-compiled or run on the MMI.
+## pair-rx1 host comparison
 
-The next vehicle test requires a newly built and verified receiver package with updated payload checksums. Prioritize diagnosing the Lockdown pairing response/transport failure and confirming successful user-approved pairing. Then confirm peer accessory authentication, video decoding and a visible phone frame in the same session. Hardware decoding, software fallback and audible wired phone audio need separate confirmation.
+The reported completion `actual=0 status=0x06000000 rc=260 result=1` is an idle timeout in the receiver. The pump continues processing USBMUX deadlines. This line alone cannot establish the cause of exit 56.
+
+A synthetic phone sent the same successful Lockdown response after 12 seconds, with a USB idle timeout every two seconds while waiting. The fixture ran the production RX loop and protocol code. Only the simulated timing of the cumulative ACK varied within each revision. Each case sent one Pair request.
+
+| Source | Immediate ACK, delayed reply | ACK carried by delayed reply |
+| --- | --- | --- |
+| clean1 `39fd61e` | -3 at 5 s | -2 at 5 s |
+| `ab97506` | 0 at 12 s | -3 at 5 s |
+| `pair-rx1` | 0 at 12 s | 0 at 12 s |
+
+The combined case reproduces the clean1 result. Actual phone ACK timing remains unknown. The [candidate](../r11/README.md) changes the final Pair segment deadline and gates delivery on a full ACK. It keeps the USB driver timers, device key check, consent requirement and refusal handling. The PR1 receiver has been cross-compiled twice with matching output. Its vehicle test is pending.
+
+On the next authorized test, look for `build=pair-rx1`, `pair_reply_window_ms`, `pair_ack_remaining_ms`, `pair_request_result` and `pair_check_attempt`. The difference between the two window values estimates ACK latency. A `mux_ack_timeout=1` line identifies outstanding bytes at expiry. An ACK followed by -3 points to the response deadline. A negative `mux_rx` result indicates a failed USB completion. Check `usb_configuration_settle` separately. Do not include device identifiers, credentials or message bodies in diagnostic reports.
+
+Use the [PR1 guide](../public-review/README.md) for a new application installation in an authorized test environment. Existing clean1 installations need a separate update. Prioritize diagnosing the Lockdown pairing response/transport failure and confirming successful user-approved pairing. Then confirm peer accessory authentication, video decoding and a visible phone frame in the same session. Hardware decoding, software fallback and audible wired phone audio need separate confirmation.
 
 ## Reproduce the public tests
 

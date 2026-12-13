@@ -245,7 +245,13 @@ static int acknowledge(mmi_mux_host *h, mmi_mux_host_connection *c, uint32_t ack
         return conn_fail(h, c, MMI_MUX_HOST_PROTOCOL_ERROR, 1);
     }
     c->send_unacknowledged = ack;
-    if (c->state == MMI_MUX_CONN_OPEN && ack == c->send_next) c->deadline_ms = 0;
+    if (ack == c->send_next) {
+        if (c->require_ack)
+            report(h, "mux.conn.reply_ack", c->source_port,
+                   (uint32_t)(c->deadline_ms - h->last_now_ms));
+        c->require_ack = 0;
+        if (c->state == MMI_MUX_CONN_OPEN) c->deadline_ms = 0;
+    }
     return MMI_MUX_HOST_OK;
 }
 
@@ -454,6 +460,9 @@ int mmi_mux_host_tick(mmi_mux_host *h, uint64_t now)
     for (i = 0; i < MMI_MUX_HOST_CONNECTIONS; ++i) {
         mmi_mux_host_connection *c = &h->connections[i];
         if (active(c) && c->deadline_ms && now >= c->deadline_ms) {
+            if (c->state == MMI_MUX_CONN_OPEN && c->send_next != c->send_unacknowledged)
+                report(h, "mux.conn.ack_timeout", c->source_port,
+                       c->send_next - c->send_unacknowledged);
             (void)conn_fail(h, c, MMI_MUX_HOST_TIMEOUT, 1);
             if (h->state == MMI_MUX_HOST_FAILED) return h->failure;
         }
@@ -602,6 +611,26 @@ int mmi_mux_host_send(mmi_mux_host *h, mmi_mux_connection_handle handle,
     return MMI_MUX_HOST_OK;
 }
 
+int mmi_mux_host_wait_reply_ack(mmi_mux_host *h, mmi_mux_connection_handle handle,
+                                uint64_t now, uint32_t remaining)
+{
+    mmi_mux_host_connection *c;
+    int rc;
+    if (!remaining || remaining > 60000u) return MMI_MUX_HOST_BAD_ARGUMENT;
+    rc = mmi_mux_host_tick(h, now);
+    if (rc != MMI_MUX_HOST_OK) return rc;
+    c = connection(h, handle);
+    if (!c) return MMI_MUX_HOST_BAD_HANDLE;
+    if (c->state == MMI_MUX_CONN_FAILED) return c->failure;
+    if (c->state != MMI_MUX_CONN_OPEN || c->require_ack ||
+        c->destination_port != MMI_MUX_HOST_LOCKDOWN_PORT) return MMI_MUX_HOST_BAD_STATE;
+    if (c->send_next != c->send_unacknowledged) {
+        c->require_ack = 1;
+        c->deadline_ms = deadline(now, remaining);
+    }
+    return MMI_MUX_HOST_OK;
+}
+
 int mmi_mux_host_receive(mmi_mux_host *h, mmi_mux_connection_handle handle,
                          uint8_t *out, size_t capacity, size_t *received,
                          uint64_t now)
@@ -617,6 +646,8 @@ int mmi_mux_host_receive(mmi_mux_host *h, mmi_mux_connection_handle handle,
     if (!c) return MMI_MUX_HOST_BAD_HANDLE;
     if (c->state == MMI_MUX_CONN_FAILED) return c->failure;
     if (c->state == MMI_MUX_CONN_SYN_SENT) return MMI_MUX_HOST_BAD_STATE;
+    if (c->require_ack)
+        return c->peer_eof ? MMI_MUX_HOST_EOF : MMI_MUX_HOST_AGAIN;
     if (!c->stream_length)
         return c->peer_eof || c->state == MMI_MUX_CONN_CLOSED ? MMI_MUX_HOST_EOF : MMI_MUX_HOST_AGAIN;
     n = capacity < c->stream_length ? capacity : c->stream_length;

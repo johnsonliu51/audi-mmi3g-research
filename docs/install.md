@@ -1,5 +1,9 @@
 # SD installation status
 
+## [Public Review 1](../public-review/README.md)
+
+PR1 is an application-level first install for an authorized development environment. It requires a compatible USB policy and a local operator entry. Use its own ACTION.txt workflow. The historical updater instructions below do not apply to PR1. No factory SD bootstrap is provided.
+
 ## For vehicle owners
 
 **There is no supported end-user installer yet.** The goal is one SD-card archive requiring no user-side development tools. The files currently in [r11/card](../r11/card/) are research updater sources for a head unit that already has the project's diagnostic entry and resident menu. They are not a fresh installation package.
@@ -38,4 +42,4 @@ Before publishing a single downloadable end-user SD archive:
 5. Regression-test the already vehicle-validated automatic MFi import interface in the consolidated public installer and eventual fresh-install package, with no shared private keys or manual terminal workflow. Respect runtime and firmware redistribution terms.
 6. Test a fresh install on a stock supported unit, repeated installation, unsupported targets, interrupted install, recovery, removal and complete live functionality. Publish the archive and SHA-256 only after passing these checks.
 
-The clean1 binary checksums remain intentionally unchanged. The latest pairing candidate has not been cross-compiled, and no user-ready ZIP is claimed.
+The clean1 binary checksums remain intentionally unchanged. The PR1 development build has been cross-compiled. Its application installer has only been tested in simulation. The end-user release requirements remain open.

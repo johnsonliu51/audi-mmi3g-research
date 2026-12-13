@@ -1,0 +1,199 @@
+#!/bin/ksh
+# SPDX-License-Identifier: GPL-3.0-only
+# K0742 application installer. Invoked by an authorized operator with one SD mount.
+set -f
+umask 077
+[ "$#" = 1 ] || exit 64
+SD=$1
+case "$SD" in /mnt/sdcard10t11|/mnt/sdcard10t12|/mnt/sdcard20t11|/mnt/sdcard20t12) ;; *) exit 64 ;; esac
+KSH=/bin/ksh
+PERSIST=/mnt/efs-persist
+ROOT="$PERSIST/mmi-carplay-lab"
+LOCK=/fs/tmpfs/mmi-carplay-live.lock
+USB=/mnt/efs-system/etc/umass-enum.cfg
+APP="$ROOT/menu-r7d"
+STAGE="$ROOT/.pair-rx1-review1-staging"
+PARK="$ROOT/.pair-rx1-review1-disabled"
+TRASH="$ROOT/.pair-rx1-review1-removing"
+JOB="$SD/joint-diag"
+PAY="$JOB/review"
+SRC="$PAY/app"
+TOOLS="$PAY/tools"
+LOGS="$JOB/logs"
+SYNC="$SRC/receiver/config-sync"
+FILES="@FILES@"
+noentry() { [ ! -e "$1" ] && [ ! -L "$1" ]; }
+dir_ok() { [ -d "$1" ] && [ ! -L "$1" ]; }
+file_ok() { [ -f "$1" ] && [ ! -L "$1" ]; }
+crc_ok() (
+    file_ok "$1" || exit 1
+    want=$2
+    got=$(cksum "$1") || exit 1
+    set -- $got
+    [ "$1:$2" = "$want" ]
+)
+check_one() (
+    case "$2" in
+@CASES@
+        *) exit 1 ;;
+    esac
+    crc_ok "$1/$2" "$want"
+)
+# Accept only files from this exact release. No recursive tree traversal.
+layout_ok() (
+    dir_ok "$1" || exit 1
+    if ! noentry "$1/receiver"; then dir_ok "$1/receiver" || exit 1; fi
+    set +f
+    for d in "$1" "$1/receiver"; do
+        for p in "$d"/* "$d"/.[!.]* "$d"/..?*; do
+            noentry "$p" && continue
+            [ "$p" != "$1/receiver" ] || continue
+            rel=${p#"$1"/}
+            case " $FILES " in *" $rel "*) file_ok "$p" || exit 1 ;; *) exit 1 ;; esac
+        done
+    done
+)
+valid_app() (
+    layout_ok "$1" && dir_ok "$1/receiver" || exit 1
+    for f in $FILES; do check_one "$1" "$f" || exit 1; done
+)
+usb_ok() { crc_ok "$USB" 2960334207:5019 || crc_ok "$USB" 1782108423:4994; }
+quit_review() { echo "reason=$1"; exit "$2"; }
+flush_review() { "$SYNC" --sync; }
+finish_review() {
+    rc=$?
+    trap - 0 HUP INT TERM
+    if [ "$OWNED" = 1 ]; then release_run_lock || rc=75; fi
+    echo "review=PR1 build=pair-rx1 action=$ACTION exit=$rc" >> "$LOG" || rc=73
+    echo "review=PR1 build=pair-rx1 attempt=$n action=$ACTION exit=$rc" >> "$RESULT" || rc=73
+    if [ "$SYNC_OK" = 1 ]; then flush_review >/dev/null 2>&1 || rc=74; fi
+    exit "$rc"
+}
+# No vehicle-side writes on a wrong platform or from a check-only request.
+dir_ok "$SD" && dir_ok "$JOB" || exit 65
+[ "$(uname -s)" = QNX ] && [ "$(uname -m)" = HB_SH7785 ] &&
+    [ "$(cat /dev/shmem/sw_trainname.txt)" = HN+_CN_AU3G_K0742 ] || exit 65
+if noentry "$LOGS"; then mkdir "$LOGS" || exit 73; fi
+dir_ok "$LOGS" || exit 73
+n=0
+while ! noentry "$LOGS/pr1-$n"; do n=$((n+1)); [ "$n" -le 999 ] || exit 73; done
+mkdir "$LOGS/pr1-$n" || exit 73
+LOG="$LOGS/pr1-$n/review.txt"
+RESULT="$SD/REVIEW-RESULT.txt"
+noentry "$RESULT" || file_ok "$RESULT" || exit 73
+exec >> "$LOG" 2>&1
+OWNED=0
+SYNC_OK=0
+ACTION=INVALID
+trap 'finish_review' 0
+trap 'exit 89' HUP INT TERM
+echo "phase=begin attempt=$n"
+file_ok "$SD/ACTION.txt" || quit_review missing_action 64
+action=$(cat "$SD/ACTION.txt") || quit_review invalid_action 64
+action=${action%"$(printf '\r')"}
+case "$action" in CHECK|INSTALL|VERIFY|PROVISION|RUN|DISABLE|RESTORE|REMOVE) ACTION=$action ;; *) quit_review invalid_action 64 ;; esac
+dir_ok "$PAY" && dir_ok "$TOOLS" && valid_app "$SRC" || quit_review payload 69
+crc_ok "$TOOLS/review-space" @SPACE@ && crc_ok "$TOOLS/provision-mfi.sh" @IMPORT@ || quit_review helper 69
+"$SRC/receiver/mmi-carplay-live" --check-platform || quit_review platform_check 65
+SYNC_OK=1
+[ "$(cd /HBpersistence && pwd -P)" = "$PERSIST" ] && dir_ok "$PERSIST" || quit_review persistence 71
+noentry "$ROOT" || dir_ok "$ROOT" || quit_review project_path 71
+if usb_ok; then echo usb_policy=recognized; else echo usb_policy=not_ready; fi
+echo menu_registration=external_unverified
+if [ "$ACTION" = CHECK ]; then
+    "$TOOLS/review-space" || quit_review storage 72
+    if ! noentry "$APP"; then valid_app "$APP" || quit_review existing_install 71; fi
+    noentry "$PARK" && noentry "$TRASH" || quit_review pending_action 71
+    usb_ok || quit_review usb_policy 12
+    echo review_check=ready
+    exit 0
+fi
+if [ "$ACTION" = RUN ]; then
+    valid_app "$APP" || quit_review not_installed 71
+    usb_ok || quit_review usb_policy 12
+    "$KSH" "$APP/receiver/run-live.sh" --receiver "$APP/receiver" \
+        "$ROOT/provisioned/identity" "$ROOT/provisioned/phone.plist" "$LOGS" --attached
+    rc=$?
+    echo "review_session_exit=$rc"
+    exit "$rc"
+fi
+if [ "$ACTION" = VERIFY ]; then
+    valid_app "$APP" || quit_review not_installed 71
+    "$APP/receiver/mmi-carplay-live" --check-platform || quit_review runtime 65
+    echo review_verify=matched
+    exit 0
+fi
+. "$SRC/receiver/lifecycle.sh" || quit_review lifecycle 69
+mkdir "$LOCK" || quit_review busy 67
+echo "$$" > "$LOCK/owner" || { remove_empty_owned_dir "$LOCK"; quit_review lock 67; }
+OWNED=1
+if [ "$ACTION" = PROVISION ]; then
+    valid_app "$APP" || quit_review not_installed 71
+    "$KSH" "$TOOLS/provision-mfi.sh" "$SD" || quit_review local_import 76
+    flush_review || quit_review import_sync 74
+    exit 0
+fi
+if [ "$ACTION" = DISABLE ]; then
+    valid_app "$APP" && noentry "$PARK" && noentry "$TRASH" || quit_review cannot_disable 71
+    mv "$APP" "$PARK" && valid_app "$PARK" && flush_review || quit_review disable_failed 74
+    echo review_install=disabled
+    exit 0
+fi
+if [ "$ACTION" = RESTORE ]; then
+    noentry "$APP" && valid_app "$PARK" && noentry "$TRASH" || quit_review cannot_restore 71
+    mv "$PARK" "$APP" && valid_app "$APP" && flush_review || quit_review restore_failed 74
+    echo review_install=restored
+    exit 0
+fi
+if [ "$ACTION" = REMOVE ]; then
+    noentry "$APP" || quit_review disable_first 71
+    if noentry "$TRASH"; then
+        valid_app "$PARK" || quit_review disable_first 71
+        mv "$PARK" "$TRASH" && flush_review || quit_review move_failed 74
+    fi
+    noentry "$PARK" && layout_ok "$TRASH" || quit_review unknown_files 71
+    for f in $FILES; do
+        noentry "$TRASH/$f" || check_one "$TRASH" "$f" || quit_review file_changed 71
+    done
+    for f in $FILES; do
+        noentry "$TRASH/$f" || rm "$TRASH/$f" || quit_review remove_failed 74
+    done
+    noentry "$TRASH/receiver" || remove_empty_owned_dir "$TRASH/receiver" || quit_review remove_failed 74
+    remove_empty_owned_dir "$TRASH" && flush_review || quit_review remove_failed 74
+    echo review_install=removed_local_identity_preserved
+    exit 0
+fi
+[ "$ACTION" = INSTALL ] || quit_review invalid_action 64
+if ! noentry "$APP"; then
+    valid_app "$APP" || quit_review existing_install 71
+    echo review_install=already_current
+    exit 0
+fi
+noentry "$PARK" && noentry "$TRASH" || quit_review pending_action 71
+usb_ok || quit_review usb_policy 12
+"$TOOLS/review-space" || quit_review storage 72
+if noentry "$ROOT"; then mkdir "$ROOT" || quit_review create_root 72; fi
+dir_ok "$ROOT" && [ -w "$ROOT" ] || quit_review project_read_only 72
+if noentry "$STAGE"; then mkdir "$STAGE" || quit_review create_stage 72; fi
+layout_ok "$STAGE" || quit_review stage_layout 71
+if noentry "$STAGE/receiver"; then mkdir "$STAGE/receiver" || quit_review create_receiver 72; fi
+PART="$ROOT/.pair-rx1-review1-part"
+if ! noentry "$PART"; then
+    file_ok "$PART" && rm "$PART" || quit_review part_conflict 71
+fi
+for f in $FILES; do
+    if check_one "$STAGE" "$f"; then continue; fi
+    noentry "$STAGE/$f" || quit_review stage_changed 71
+    cp "$SRC/$f" "$PART" || quit_review stage_copy 72
+    case "$f" in *.jar|*.png|enabled|*.txt|PR1) perm=644 ;; *) perm=755 ;; esac
+    chmod "$perm" "$PART" && mv "$PART" "$STAGE/$f" && check_one "$STAGE" "$f" || quit_review stage_verify 74
+done
+valid_app "$STAGE" && noentry "$APP" || quit_review incomplete 74
+"$STAGE/receiver/mmi-carplay-live" --check-platform || quit_review target_runtime 65
+flush_review && noentry "$APP" && mv "$STAGE" "$APP" || quit_review activate 74
+if ! valid_app "$APP" || ! flush_review; then
+    noentry "$STAGE" && mv "$APP" "$STAGE" && flush_review
+    quit_review post_activation 74
+fi
+echo review_install=installed
+exit 0

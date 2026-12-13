@@ -22,6 +22,10 @@ static int send_usb(void *p,const uint8_t *data,size_t length,uint32_t timeout)
 static void mux_diagnostic(void *context,const char *event,uint32_t a,uint32_t b)
 {
     (void)context;
+    if (!strcmp(event,"mux.conn.ack_timeout"))
+        fprintf(stderr,"mux_ack_timeout=1 port=%lu outstanding_bytes=%lu\n",(unsigned long)a,(unsigned long)b);
+    if (!strcmp(event,"mux.conn.reply_ack"))
+        printf("pair_ack_remaining_ms=%lu\n",(unsigned long)b);
     if (!strcmp(event,"mux.host.error") || !strcmp(event,"mux.host.state") || !strcmp(event,"mux.conn.error"))
         fprintf(stderr,"%s a=%lu b=%lu\n",event,(unsigned long)a,(unsigned long)b);
 }
@@ -36,6 +40,15 @@ static int pump(struct cp_phone *p,uint64_t start,uint32_t timeout)
     if (rc<0) { fprintf(stderr,"usbmux_bulk_read_failed result=%d\n",rc);mmi_mux_host_transport_failed(&p->host,p->last);return -1; }
     if (n && mmi_mux_host_feed(&p->host,b,n,p->last)<0) return -1;
     if (mmi_mux_host_tick(&p->host,p->last)<0) return -1;return 0;
+}
+static int pair_sent(void *context,uint32_t remaining)
+{
+    struct connection *c=context;
+    uint32_t window=remaining>60000u?60000u:remaining;
+    int rc=mmi_mux_host_wait_reply_ack(&c->phone->host,c->handle,now(),window);
+    if (rc) return rc==MMI_MUX_HOST_TIMEOUT?MMI_LD_TIMEOUT:MMI_LD_IO;
+    printf("pair_reply_window_ms=%lu ack_required=1\n",(unsigned long)window);
+    return 0;
 }
 static ptrdiff_t receive_stream(void *context,uint8_t *data,size_t length,uint32_t timeout)
 {
@@ -95,7 +108,9 @@ int cp_phone_connect(struct cp_phone *p,uint16_t port,uint32_t timeout,mmi_ld_st
         rc=mmi_mux_host_connection_status(&p->host,c->handle,&state,&failure);
         if (rc || state==MMI_MUX_CONN_FAILED || state==MMI_MUX_CONN_CLOSED) break;
         if (state==MMI_MUX_CONN_OPEN) {
-            memset(out,0,sizeof(*out));out->context=c;out->read=receive_stream;out->write=send_stream;out->now_ms=clock_stream;out->close=close_stream;return 0;
+            memset(out,0,sizeof(*out));out->context=c;out->read=receive_stream;out->write=send_stream;out->now_ms=clock_stream;out->close=close_stream;
+            if (port==MMI_MUX_HOST_LOCKDOWN_PORT) out->pair_sent=pair_sent;
+            return 0;
         }
         if (pump(p,start,timeout)) break;
     }

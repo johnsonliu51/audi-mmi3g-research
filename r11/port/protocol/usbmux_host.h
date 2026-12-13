@@ -50,6 +50,7 @@ typedef struct {
 typedef struct {
     mmi_mux_connection_state state;
     int failure, peer_eof;
+    int require_ack;
     uint32_t generation;
     uint64_t deadline_ms;
     uint16_t source_port, destination_port, peer_window;
@@ -107,6 +108,10 @@ int mmi_mux_host_connection_status(const mmi_mux_host *, mmi_mux_connection_hand
  */
 int mmi_mux_host_send(mmi_mux_host *, mmi_mux_connection_handle,
                       const uint8_t *, size_t, size_t *accepted, uint64_t now_ms);
+/* Only after a complete interactive request. Wait for its cumulative ACK
+ * before releasing response bytes. Never changes the host-wide timeout. */
+int mmi_mux_host_wait_reply_ack(mmi_mux_host *, mmi_mux_connection_handle,
+                                uint64_t now_ms, uint32_t remaining_ms);
 /* received remains valid even if its subsequent window-update write fails. */
 int mmi_mux_host_receive(mmi_mux_host *, mmi_mux_connection_handle,
                          uint8_t *, size_t, size_t *received, uint64_t now_ms);

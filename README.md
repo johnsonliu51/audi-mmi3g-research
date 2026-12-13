@@ -1,6 +1,12 @@
 # Native wired CarPlay research for Audi MMI 3G Plus
 
-**Current development source: R11 pairing reliability candidate. No end-user installation release is available yet.**
+## [Public Review 1 · 下载与测试说明](public-review/README.md)
+
+**[Application ZIP](https://github.com/johnsonliu51/audi-mmi3g-research/raw/refs/heads/main/public-review/R11-pair-rx1-PR1.zip)** · [Matching source](https://github.com/johnsonliu51/audi-mmi3g-research/raw/refs/heads/main/public-review/R11-pair-rx1-PR1-source.zip) · [Checksums](public-review/SHA256SUMS) · [Report a result](https://github.com/johnsonliu51/audi-mmi3g-research/issues/new?template=public-review.md)
+
+首装应用无需旧版接收器。仅适用于已有授权执行入口和兼容 USB 配置的 K0742 开发环境。未改装原厂车机无法仅靠插卡启动。实车配对、实时画面及音频仍待验证。
+
+PR1 installs the application on an authorized K0742 development setup without a previous R7d or clean1 install. Stock SD auto-start and a verified live CarPlay session remain open. Read the [test guide](public-review/README.md#english) before using the package.
 
 The project targets the original MMI 3G Plus, using its AMI USB port and factory display, without an external CarPlay box. The only vehicle target tested so far is **HN+_CN_AU3G_K0742 / QNX 6.3.2 / SH7785 little-endian**.
 
@@ -18,7 +24,7 @@ The SD-card MFi credential-import interface has been implemented and successfull
 
 **Next development priority: Lockdown pairing.** USBMUX and Lockdown connections were established, the iPhone public key matched, and the driver accepted the trust prompt. The pairing response then failed at `phone_pair_check` (exit 56). Diagnose the response/transport failure and verify successful user-approved pairing before proceeding to peer MFi authentication and live CarPlay. The independent USB configuration-zero blocker (45) also needs regression testing.
 
-## Latest verified progress (December 13, 2026)
+## Progress through December 14, 2026
 
 | Area | Status |
 | --- | --- |
@@ -29,11 +35,11 @@ The SD-card MFi credential-import interface has been implemented and successfull
 | Lockdown pairing | **Next research priority** — phone key matched and trust prompt accepted; pairing response failed (56) |
 | Other blocker | USB configuration zero caused a separate run to stop |
 | Display/audio | Local video observed in earlier tests; live iPhone picture and audible phone audio not verified |
-| Candidate fixes | Source updated; not cross-compiled or tested on hardware |
-| Fresh SD installation | Not implemented or tested on an unmodified MMI |
+| Candidate fixes | pair-rx1 cross-compiled and reproduced from the source package. Host tests passed. Hardware trial pending |
+| Fresh SD installation | PR1 application installer passed 20 simulated scenarios. No stock bootstrap or vehicle validation |
 
 The repository exposes one current receiver tree, [r11/](r11/). Earlier portable implementations and their build entry points remain available in Git history, not as competing install options. Shared NCM/audio test fixtures remain in [tests/](tests/).
 
 For development, clone with submodules and run `python3 r11/check.py --cc gcc`. See [field evidence](docs/field-results.md), [factory controls](docs/controls.md), [build instructions](docs/build.md) and [licenses](docs/licenses.md).
 
-This repository does not distribute firmware, QNX SDK, proprietary runtime binaries, private accessory keys, phone pairing records, or raw vehicle logs.
+PR1 includes the target runtime and menu assets listed in its [distribution notice](public-review/NOTICE.txt). Firmware, the diagnostic bootstrap, QNX SDK, owner credentials, phone pairing records and raw vehicle logs are excluded.

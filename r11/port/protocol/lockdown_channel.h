@@ -18,6 +18,9 @@ typedef struct {
     ptrdiff_t (*write)(void *, const uint8_t *, size_t, uint32_t timeout_ms);
     uint64_t (*now_ms)(void *);
     void (*close)(void *);
+    /* Optional raw USBMUX hook after the entire Pair request was sent.
+     * The remaining response budget includes the final segment's ACK. */
+    int (*pair_sent)(void *, uint32_t remaining_ms);
 } mmi_ld_stream;
 
 enum {

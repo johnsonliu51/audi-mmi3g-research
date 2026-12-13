@@ -1,4 +1,4 @@
-# R11 clean1 for Audi MMI 3G Plus
+# R11 pair-rx1 for Audi MMI 3G Plus
 
 This directory contains the complete R11 receiver source for HN+_CN_AU3G_K0742 on QNX 6.3.2, little-endian SH7785. It also contains the application updater scripts and the source for three supporting utilities.
 
@@ -8,18 +8,23 @@ This directory contains the complete R11 receiver source for HN+_CN_AU3G_K0742 o
 
 Local MFi import is a completed feature milestone on the test vehicle, with successful installer and receiver-open logs. The active protocol blocker is the Lockdown pairing response at `phone_pair_check` (56) following the reported iPhone trust approval. See the [field evidence](../docs/field-results.md). The separate USB configuration-zero issue also requires validation.
 
-The current development source addresses the field blockers `phone_pair_check` (56) and
-`usb_configuration` (45). It allows a longer initial user-consent response,
-retains explicit refusal and transport-error exits, adds non-secret transport
-diagnostics, and observes transient configuration zero without forcing a USB
-configuration write. The original USB ACK timeout is unchanged; absence of an
-ACK is not equivalent to user consent.
+Once the entire Pair request is on the wire, its final USBMUX segment can
+receive its cumulative ACK within the remaining Pair budget. The first attempt
+has 45 seconds total. The receiver requires both the ACK and a matching,
+successful Lockdown reply. The usual five-second ACK limit still applies to
+earlier segments and other requests. USB read timers are unchanged. Only
+explicit pending responses permit a retry.
+
+After a mode change or configuration selection, the receiver can observe a
+zero configuration for up to ten polls, with a five-second scheduling budget.
+It checks the bus, phone identity and network layout before accepting a new
+snapshot. The observation code never writes a configuration. See the
+[host comparison and diagnostic markers](../docs/field-results.md#pair-rx1-host-comparison).
 
 The original binary digest and card checksums below describe clean1 only.
 Build and test the modified receiver before use. The existing installer scripts
 intentionally remain unchanged and will reject a changed binary until a new
-verified application package is prepared. No QNX build, hardware trial, or
-successful phone authentication is claimed for this candidate.
+verified application package is prepared. The [PR1 receiver](../public-review/README.md) was cross-compiled for SH4 and reproduced from the source archive. A vehicle trial and successful phone authentication remain pending.
 
 ## Check out the source
 
@@ -40,7 +45,7 @@ From the repository root, use Python 3.10+ and GCC.
 python r11/check.py --cc gcc
 ```
 
-The check compares the ordered list of 98 translation units with [build-inputs.json](build-inputs.json), checks 469 file digests after normalizing line endings, and runs synthetic NCM stream and PCM ring tests. The tests use the R11 implementation and the shared fixtures in [tests](../tests/). These checks need no phone, credentials or QNX SDK.
+The check compares the ordered list of 98 translation units with [build-inputs.json](build-inputs.json), checks 470 file digests after normalizing line endings, and runs synthetic pairing, USB configuration, NCM stream and PCM ring tests. The pairing fixture uses POSIX clocks and semaphores. Linux or Ubuntu under WSL is recommended. The tests use the R11 implementation and the shared fixtures in [tests](../tests/). These checks need no phone, credentials or QNX SDK.
 
 ## Cross-compile the receiver
 
@@ -64,7 +69,7 @@ The build script compiles the receiver only. It uses [qnx-sources.txt](qnx-sourc
 
 The developer prepared a Windows WSL2 Ubuntu environment, obtained the QNX Momentics 6.3.2 Linux installation image (`6.3.2-linux-200709062316.iso`), mounted it read-only and successfully started its InstallShield console installer. Installation stopped at the license-key prompt. The installed SDK, SH compiler, target libraries and cross-build have not yet been verified. SDK installation and cross-compilation are deferred pending a valid license and further testing.
 
-After SDK setup, rerun the host checks, build the SH little-endian receiver, verify the new executable and prepare a new application package with matching checksums and preserved rollback. Do not substitute the candidate binary into the original clean1 card package without updating and verifying the package. The SDK installer, license keys, credentials and private diagnostic data are not part of the repository.
+On December 14 the developer used a separate available offline SDK to reproduce clean1 and build PR1. Both the PR1 receiver and its volume check matched the independent rebuild from the published source archive. Do not substitute the candidate binary into the original clean1 card package without updating and verifying the package. The SDK installer, license keys, credentials and private diagnostic data are not part of the repository.
 
 ## Source map
 
@@ -81,6 +86,6 @@ After SDK setup, rerun the host checks, build the SH little-endian receiver, ver
 
 The card scripts include the observed clean1 application/menu updater and optional local authorized identity importer. They check the original payload checksums and expect an existing project diagnostic environment and matching resident R7d menu. Copying this source tree to a blank SD card will not install the receiver. The importer contains no credentials and does not provide accessory authorization. Place the owner's authorized matching `identity.pk8` and `certificate.p7b` in the local SD card's root-level [mfi/](card/mfi/) folder before running the supported updater; the updater invokes the importer automatically. See [installation status and release requirements](../docs/install.md).
 
-The release excludes firmware, the diagnostic bootstrap, the QNX SDK and its random service, compiled helpers, the OpenSSL-based runtime library, media samples, certificates, private keys, pairing records and vehicle logs. The development runtime used OpenSSL 1.1.1w with a separate SH build of its SHA-512 implementation. An authorized accessory identity and phone acceptance remain separate requirements for a live session.
+The source tree excludes firmware, the diagnostic bootstrap, the QNX SDK, owner credentials, phone records and vehicle logs. The PR1 application download additionally provides the compiled helpers, target runtime and menu assets. The development runtime used OpenSSL 1.1.1w with a separate SH build of its SHA-512 implementation. An authorized accessory identity and phone acceptance remain separate requirements for a live session.
 
 See the [project license](../LICENSE), [third-party notices](../docs/licenses.md), [source references](port/PROVENANCE.md), [lwIP license](../licenses/lwIP-COPYING), [H264BSD license](port/native/vendor/h264bsd/LICENSE) and [Monocypher license](port/native/vendor/monocypher/LICENCE.md).

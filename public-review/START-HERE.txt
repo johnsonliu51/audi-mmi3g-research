@@ -1,0 +1,50 @@
+R11 · pair-rx1  /  Public Review 1                          K0742
+=============================================================
+仅供开发测试。此包首次安装项目应用，无需先装 R7d 或 clean1。
+仅支持 HN+_CN_AU3G_K0742、QNX 6.3.2、SH7785 小端。
+必须已有获授权的本机执行入口和兼容的 AMI USB 配置。原厂空白卡不会
+自行运行本包。程序不改写固件、USB 策略或启动脚本。请勿进入固件更新。
+停车、供电稳定、手机断开后再检查或安装。任何时候都不要在读写中拔卡。
+
+准备
+1. 对照发布页核验下载 ZIP 的 SHA-256。解压到专用测试卡根目录，
+   根目录应直接看到 ACTION.txt 和 joint-diag。不要覆盖现有诊断卡。
+2. 可在改动 ACTION.txt 之前运行 python3 verify.py 检查原始文件。
+   工具只检查列出的发行文件。请保留自己的原版备份。
+3. 由已授权的环境将实际 SD 挂载点作为唯一参数调用 joint-diag/run.sh。
+   调用约定见发布页。一次调用只执行一项操作。相应动作写入 ACTION.txt，
+   只保留一行英文大写，使用 ASCII 或 UTF-8 无 BOM。每次更改后安全弹出。
+
+操作和回执
+CHECK       默认。检查平台、容量、软件包和 USB 配置。不会安装。
+INSTALL     仅在 CHECK 成功后使用。按文件校验，暂存后整目录激活。
+VERIFY      核对车机已安装文件及目标程序的平台自检。
+PROVISION   可选。由设备所有者在本地单独触发原项目导入程序。
+            仅使用自己有权使用的匹配身份，不与其他测试者共享。
+            不要上传任何证书、密钥、配对文件或原始日志。
+RUN         停车后连接测试手机，按手机提示确认。使用已安装程序，
+            无需已注册的 MEDIA 菜单。等待会话结束再取卡。
+DISABLE     将验证通过的 PR1 移入停用目录，保留所有文件。
+RESTORE     从停用目录恢复同一版本。不会覆盖其他版本。
+REMOVE      必须先 DISABLE。只移除验证过的 PR1 应用，保留用户资料。
+结束后将 ACTION.txt 改回 CHECK，以免下一次重复运行相同动作。
+
+核对根目录 REVIEW-RESULT.txt 最后一行及 joint-diag/logs/pr1-N/review.txt。
+没有新回执不代表成功。只有 INSTALL 和 VERIFY 均返回 0 才确认应用已安装。
+遇到 12 请停止并核对测试平台。遇到 67 等待已有会话自行结束。
+遇到 71 不要删除已有项目。遇到 74 先 VERIFY 再决定是否重试。
+不保证出现 MEDIA 菜单或完成 CarPlay。不得将 INSTALL 成功当作手机认证成功。
+
+English
+This is an application installer for an authorized K0742 development setup.
+A plain stock card cannot start it. It does not modify firmware, boot scripts
+or the vehicle USB policy. Park first. Keep power stable. Disconnect the phone
+for CHECK and INSTALL. Never use the factory firmware update screen.
+Extract at the root of a dedicated test card. Verify the unmodified contents
+with python3 verify.py before editing ACTION.txt. The authorized host calls
+joint-diag/run.sh with the mounted SD root as its only argument. One action
+per invocation. Select CHECK, INSTALL, VERIFY, optional owner-only PROVISION,
+then RUN with the phone connected. Restore CHECK afterwards. DISABLE parks
+the installation. RESTORE reverses that step. REMOVE after DISABLE removes
+only verified app files and preserves user data. Read REVIEW-RESULT.txt.
+Report only redacted status codes. No pairing, live picture or audio claim.

@@ -1,56 +1,7 @@
 #define _POSIX_C_SOURCE 200112L
 #define _QNX_SOURCE 1
 #include "panel_sample.h"
-/* SPDX-License-Identifier: GPL-3.0-only */
-#ifndef MMI_PHONE_LINK_H
-#define MMI_PHONE_LINK_H
-#include <stddef.h>
-#include <stdint.h>
-struct mmi_ncm_interface {
- unsigned configuration,control,data,alternate,in_endpoint,out_endpoint;
- unsigned in_packet,out_packet,mac_string,usbmux_interface,data_protocol,apple_ethernet;
- unsigned notification_in,control_string,data_string,carplay_label,ncm_caps;
-};
-struct mmi_mux_interface {
- unsigned configuration,number,in_endpoint,out_endpoint,in_packet,out_packet,interfaces;
-};
-#define MMI_MAX_NCM_FUNCTIONS 16
-struct mmi_phone_config {
- struct mmi_mux_interface mux;
- struct mmi_ncm_interface networks[MMI_MAX_NCM_FUNCTIONS];
- unsigned count;
-};
-/* Parse each CDC Union under its own control interface. Return 0 for a
- * structurally valid configuration, including one with no USB network. */
-int mmi_decode_phone_config(const unsigned char *,size_t,struct mmi_phone_config *);
-/* Complete raw USB configuration, including its functional descriptors. */
-int mmi_ncm_configuration(const unsigned char *,size_t,struct mmi_ncm_interface *);
-int mmi_phone_configuration(const unsigned char *,size_t,struct mmi_ncm_interface *,struct mmi_mux_interface *);
-int mmi_prefer_mux(const struct mmi_mux_interface *,const struct mmi_mux_interface *,unsigned active);
-void mmi_consider_ncm(const struct mmi_ncm_interface *,struct mmi_ncm_interface *best,unsigned *matches);
-struct mmi_phone_snapshot {
- unsigned phones,bus,address,generation,bcd,configuration;
- unsigned char serial[252];size_t serial_length;
- int network_present;struct mmi_ncm_interface network;
- struct mmi_mux_interface mux;
- unsigned layout_unresolved;
-};
-struct mmi_mode_reply { int submitted,completed;unsigned actual,value; };
-struct mmi_phone_ops {
- void *context;
- int (*snapshot)(void *,struct mmi_phone_snapshot *);
- int (*reservation_and_no_owners)(void *,const struct mmi_phone_snapshot *);
- int (*request_mode4)(void *,const struct mmi_phone_snapshot *,struct mmi_mode_reply *);
- uint64_t (*now)(void *);
- void (*wait)(void *,unsigned);
-};
-enum mmi_phone_result { MMI_PHONE_NETWORK=0,MMI_PHONE_ABSENT=10,MMI_PHONE_IDENTITY=11,
- MMI_PHONE_OWNED=12,MMI_PHONE_CHANGED=13,MMI_PHONE_DENIED=14,MMI_PHONE_REQUEST=15,
- MMI_PHONE_TIMEOUT=16,MMI_PHONE_CLOCK=17,MMI_PHONE_QUERY=18,MMI_PHONE_LAYOUT=19,MMI_PHONE_FULL_SPEED=20 };
-struct mmi_phone_run { unsigned requests,observations;int mutation_submitted,ambiguous_reply;struct mmi_phone_snapshot phone; };
-/* At most one mode request. No reset, force claim, SET_CONFIGURATION or kill. */
-int mmi_phone_mode4(const struct mmi_phone_ops *,unsigned,struct mmi_phone_run *);
-#endif
+#include "phone_link.h"
 
 /* SPDX-License-Identifier: GPL-3.0-only. Bounded Apple mode transition.
  * The platform adapter is combined with the tested portable policy at build.
@@ -251,9 +202,6 @@ void mmi_consider_ncm(const struct mmi_ncm_interface *next,struct mmi_ncm_interf
  }else if(ncm_priority(next)==ncm_priority(best)){
   ++*matches;
  }
-}
-static int identity(const struct mmi_phone_snapshot *a,const struct mmi_phone_snapshot *b){
- return a->serial_length&&a->serial_length<=sizeof a->serial&&a->serial_length==b->serial_length&&a->bcd==b->bcd&&!memcmp(a->serial,b->serial,a->serial_length);
 }
 static int limited_link(const struct mmi_phone_snapshot *s){
  return !s->network_present && s->bus==1 && s->mux.in_packet==64 && s->mux.out_packet==64;
@@ -600,12 +548,6 @@ static void close_bulk(struct bulk *b){
  if(!rc)bulk_wait_release(&b->tx_wait);
  /* Async callback storage remains live until this worker process exits. */
  printf("ncm_owned_pipes_closed result=%d callback_storage=retained_until_process_exit\n",rc);
-}
-static int same_network(const struct mmi_ncm_interface *a,const struct mmi_ncm_interface *b){
- return a->configuration==b->configuration && a->control==b->control && a->data==b->data &&
-        a->alternate==b->alternate && a->data_protocol==b->data_protocol &&
-        a->in_endpoint==b->in_endpoint && a->out_endpoint==b->out_endpoint &&
-        a->in_packet==b->in_packet && a->out_packet==b->out_packet && a->mac_string==b->mac_string;
 }
 /* CDC class requests target the selected control interface. */
 static int ncm_set(struct ep0 *e,unsigned req,unsigned iface,unsigned value,unsigned length){
@@ -1105,7 +1047,11 @@ static int open_paired_link(struct cp_phone *phone,struct cp_plist *pair,char **
   /* The initial user-consent dialog can take much longer than a normal RPC.
    * Repeat only explicit pending responses, not refusal or transport error. */
   pairing_rc=cp_phone_pair_check_wait(phone,pair,enroll,i==0&&enroll?45000u:5000u);
-  printf("pair_check_attempt=%u result=%d\n",i+1,pairing_rc);
+  {
+   uint64_t ended=now(NULL);
+   printf("pair_check_attempt=%u result=%d elapsed_ms=%lu\n",i+1,pairing_rc,
+          (unsigned long)(ended>=t?ended-t:0));
+  }
   if(!pairing_rc)break;
   if(pairing_rc!=CP_LD_PENDING||live_stop){return 56;}
   pause_ms(NULL,2000);
@@ -1141,7 +1087,7 @@ int main(int argc,char **argv){
  f=fopen("/dev/shmem/sw_trainname.txt","r");if(!f)return 65;
  if(!fgets(train,sizeof train,f)){fclose(f);return 65;}fclose(f);train[strcspn(train,"\r\n")]=0;if(strcmp(train,"HN+_CN_AU3G_K0742"))return 65;
  if(platform_only){
-  puts("R11_PLATFORM revision=r11 build=clean1 target=K0742 arch=SH7785 receiver_started=0");
+  puts("R11_PLATFORM revision=r11 build=pair-rx1 target=K0742 arch=SH7785 receiver_started=0");
   return 0;
  }
  if(argc==2 && !strcmp(argv[1],"--speaker-check"))return mmi_speaker_check();
@@ -1150,7 +1096,7 @@ int main(int argc,char **argv){
  if(argc==2){alarm(140);if(load(&c))return 66;puts("stage=phone_first");return phone_first(&c,&ops);}
  manager=strtol(argv[5],&end,10);if(end==argv[5]||*end||manager>0x7fffffffL||(manager<2&&!(automatic&&manager==0)))return 64;
  if(automatic){
-  puts("receiver_revision=r11 entry=direct build=clean1");
+  puts("receiver_revision=r11 entry=direct build=pair-rx1");
   ami_inventory();
   printf("provisioning_files accessory_identity=%s phone_pair_record=%s\n",item_state(argv[2],1),item_state(argv[3],0));
  }else{
@@ -1175,24 +1121,22 @@ int main(int argc,char **argv){
   unsigned wanted=anchor.network.configuration;
   stage=begin_stage("usb_configuration");
   if(!original&&wanted){
-   unsigned observation;
-   struct mmi_phone_snapshot settled;
    puts("usb_configuration=waiting_for_nonzero");
-   for(observation=0;observation<10&&!live_stop;observation++){
-    pause_ms(NULL,500);memset(&settled,0,sizeof settled);
-    if(take_snapshot(&c,&settled)||!settled.phones)continue;
-    if(settled.phones!=1||settled.bus!=anchor.bus||!identity(&anchor,&settled)){rc=13;goto done;}
-    if(settled.configuration&&settled.network_present&&same_network(&anchor.network,&settled.network)){
-     anchor=settled;flow.phone=settled;original=settled.configuration;break;
-    }
-   }
-   printf("usb_configuration_settle configuration=%u\n",original);
+   rc=settle_configuration(&ops,&anchor,&flow.phone,&live_stop);
+   printf("usb_configuration_settle configuration=%u rc=%d\n",flow.phone.configuration,rc);
+   if(rc)goto done;
+   anchor=flow.phone;original=anchor.configuration;
   }
   if(!original||!wanted||live_stop){rc=45;goto done;}
   if(original!=wanted){
    choose_config(&c,&anchor,wanted,0);
    if(c.selected_from==original)selected=c.selected_to;
    if(!bound_snapshot(&c,&anchor,&flow.phone)){rc=13;goto done;}
+   if(!flow.phone.configuration){
+    rc=settle_configuration(&ops,&anchor,&flow.phone,&live_stop);
+    printf("usb_configuration_settle phase=selection configuration=%u rc=%d\n",flow.phone.configuration,rc);
+    if(rc)goto done;
+   }
    if(flow.phone.configuration!=wanted){
     /* The mode has already been requested. A public query on an independently
      * advertised mux can still explain a refused composite configuration. */
@@ -1392,7 +1336,7 @@ done:
  printf("session_exit=%d decoded_phone_frames=%lu display_cleanup=%d real_carplay=user_visual_confirmation_required\n",rc,(unsigned long)frames,display_cleanup);
  if(automatic){
   const char *id_state=local_ready?"opened":(auth_checked&&auth_rc==40?"unavailable":"not_checked");
-  printf("R11_SUMMARY build=clean1 local_identity=%s ipv6_ready=%d control_ready=%d decoded_frames=%lu blocker=%s primary=%d exit=%d usb_restore=%d display_cleanup=%d\n",
+  printf("R11_SUMMARY build=pair-rx1 local_identity=%s ipv6_ready=%d control_ready=%d decoded_frames=%lu blocker=%s primary=%d exit=%d usb_restore=%d display_cleanup=%d\n",
          id_state,ipv6_ready,control_ready,(unsigned long)frames,first_rc?first_stage:"none",first_rc,rc,restore,display_cleanup);
  }
 #ifdef __QNXNTO__

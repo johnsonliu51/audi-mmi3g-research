@@ -1,0 +1,19 @@
+R11 pair-rx1  /  Public Review 1
+For authorized testing on HN+_CN_AU3G_K0742 only. No manufacturer endorsement.
+Application components are identified in SHA256SUMS. This manifest checks integrity,
+not origin. Verify the archive digest against the public review page before use.
+
+Project receiver, installer and helper source  —  GPL-3.0-only
+https://github.com/johnsonliu51/audi-mmi3g-research/tree/main/public-review
+Matching source for the receiver and helpers accompanies this download.
+See the included GPL, DiPlay, lwIP, Monocypher, H264BSD and OpenSSL notices.
+The SH decoder includes compatibility changes for GCC 3.3.
+The bundled platform random service and vehicle-specific menu resources are
+separate platform components. The project's GPL applies to project code only.
+The release contains no QNX SDK, vehicle firmware, owner credentials, phone
+pairing records or diagnostic logs. Use only on hardware you may service.
+
+This product includes software developed by the OpenSSL Project
+for use in the OpenSSL Toolkit. (http://www.openssl.org/)
+This product includes cryptographic software written by Eric Young (eay@cryptsoft.com).
+This product includes software written by Tim Hudson (tjh@cryptsoft.com).

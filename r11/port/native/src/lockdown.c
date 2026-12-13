@@ -26,12 +26,23 @@ int cp_ld_request(mmi_ld_channel *channel,const struct cp_plist *req,struct cp_p
     rc=cp_plist_xml(req,buffer,131072,&n);if (rc) goto done;
     rc=mmi_ld_send(channel,buffer,n,timeout);if (rc) goto done;
     now=channel->stream.now_ms(channel->stream.context);if (now<start || now-start>=timeout) { rc=MMI_LD_TIMEOUT;goto done; }
+    expected=cp_plist_find(req,0,"Request");
+    if (channel->stream.pair_sent && equals(req,expected,"Pair")) {
+        rc=channel->stream.pair_sent(channel->stream.context,timeout-(uint32_t)(now-start));
+        if (rc) goto done;
+        now=channel->stream.now_ms(channel->stream.context);
+        if (now<start || now-start>=timeout) { rc=MMI_LD_TIMEOUT;goto done; }
+    }
     rc=mmi_ld_receive(channel,buffer,131072,&n,timeout-(uint32_t)(now-start));if (rc) goto done;
     if (cp_plist_parse(response,buffer,n) || response->nodes[0].kind!=CP_P_DICT) { rc=CP_LD_MALFORMED;goto done; }
-    id=cp_plist_find(response,0,"Request");expected=cp_plist_find(req,0,"Request");
+    id=cp_plist_find(response,0,"Request");
     a=cp_plist_bytes(response,id,&n);b=cp_plist_bytes(req,expected,&length);
     if (!a || !b || response->nodes[id].kind!=CP_P_STRING || req->nodes[expected].kind!=CP_P_STRING || n!=length || memcmp(a,b,n)) { rc=CP_LD_MALFORMED;goto done; }
     rc=remote_error(response);
+    if (!rc && equals(req,expected,"Pair")) {
+        id=cp_plist_find(response,0,"Result");
+        if (id>=0 && !equals(response,id,"Success")) rc=CP_LD_REMOTE;
+    }
 done:
     if (rc<0) mmi_ld_close(channel);
     memset(buffer,0,131072);free(buffer);return rc;
@@ -155,8 +166,12 @@ int cp_phone_pair_check_wait(struct cp_phone *phone,const struct cp_plist *pair,
         puts("pair_device_key_match=1");
         printf("pair_request_wait_ms=%lu\n",(unsigned long)pair_wait_ms);
         rc=send_pair(&channel,pair,response,pair_wait_ms);
-        ended=channel.stream.now_ms(channel.stream.context);
-        printf("pair_request_result=%d elapsed_ms=%lu\n",rc,(unsigned long)(ended>=began?ended-began:0));
+        /* A failed request can already have released the stream context. */
+        if (channel.closed) printf("pair_request_result=%d channel_closed=1\n",rc);
+        else {
+            ended=channel.stream.now_ms(channel.stream.context);
+            printf("pair_request_result=%d elapsed_ms=%lu\n",rc,(unsigned long)(ended>=began?ended-began:0));
+        }
     }
 done:
     mmi_ld_close(&channel);memset(response,0,sizeof *response);free(response);return rc;
