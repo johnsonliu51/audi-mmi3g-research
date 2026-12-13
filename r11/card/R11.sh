@@ -2,15 +2,18 @@
 # K0742 project application update only. Never remount or modify the OS.
 set -f
 umask 077
-stop() { echo "r11_error=$1"; exit "$2"; }
-[ "$#" = 1 ] || stop action_required 64
+r11_fail() { echo "r11_error=$1"; exit "$2"; }
+[ "$#" = 1 ] || r11_fail action_required 64
 ACTION=$1
-case "$ACTION" in check|trial|install|restore) ;; *) stop invalid_action 64 ;; esac
-case "$0" in */*) parent=${0%/*} ;; *) parent=. ;; esac
-SD=$(cd "$parent" && pwd -P) || stop path 65
-case "$SD" in /mnt/sdcard10t11|/mnt/sdcard10t12|/mnt/sdcard20t11|/mnt/sdcard20t12) ;; *) stop invalid_sd 65 ;; esac
-[ "$(uname -s)" = QNX ] && [ "$(uname -m)" = HB_SH7785 ] || stop platform 65
-[ "$(cat /dev/shmem/sw_trainname.txt)" = HN+_CN_AU3G_K0742 ] || stop firmware 65
+case "$ACTION" in check|trial|install|restore|restore-icon) ;; *) r11_fail invalid_action 64 ;; esac
+case "$0" in
+    /*) SD=${0%/*} ;;
+    */*) SD=$(cd "${0%/*}" && pwd -P) || r11_fail path 65 ;;
+    *) SD=$(pwd -P) || r11_fail path 65 ;;
+esac
+case "$SD" in /mnt/sdcard10t11|/mnt/sdcard10t12|/mnt/sdcard20t11|/mnt/sdcard20t12) ;; *) r11_fail invalid_sd 65 ;; esac
+[ "$(uname -s)" = QNX ] && [ "$(uname -m)" = HB_SH7785 ] || r11_fail platform 65
+[ "$(cat /dev/shmem/sw_trainname.txt)" = HN+_CN_AU3G_K0742 ] || r11_fail firmware 65
 APP=/HBpersistence/mmi-carplay-lab/menu-r7d
 PROVISIONED=/HBpersistence/mmi-carplay-lab/provisioned
 LOCK=/fs/tmpfs/mmi-carplay-live.lock
@@ -66,37 +69,88 @@ old_ok() {
     matches "$1/run-live.sh" 3952470337:7696 || return 1
     return 0
 }
-clean_dir "$SD/joint-diag" && clean_dir "$SRC" || stop bad_payload 69
-if [ "$ACTION" = restore ]; then
-    matches "$SRC/lifecycle.sh" 3292970878:1824 || stop bad_helper 69
+clean_dir "$SD/joint-diag" && clean_dir "$SRC" || r11_fail bad_payload 69
+if [ "$ACTION" = restore ] || [ "$ACTION" = restore-icon ]; then
+    matches "$SRC/lifecycle.sh" 3292970878:1824 || r11_fail bad_helper 69
 else
-    new_ok "$SRC" || stop bad_payload 69
+    new_ok "$SRC" || r11_fail bad_payload 69
     if [ "$ACTION" != install ]; then
-        matches "$SD/R9DSP.MP4" 2212021868:552097 || stop bad_clip 69
+        matches "$SD/R9DSP.MP4" 2212021868:552097 || r11_fail bad_clip 69
     fi
 fi
 if [ "$ACTION" = check ]; then
-    "$SRC/mmi-carplay-live" --check-platform || stop platform_check 65
+    "$SRC/mmi-carplay-live" --check-platform || r11_fail platform_check 65
     echo "r11_check=ok"
     exit 0
 fi
 if [ "$ACTION" = trial ]; then
-    if noentry "$LOG"; then mkdir "$LOG" || stop no_log_space 68; fi
-    clean_dir "$LOG" || stop bad_log_path 68
+    if noentry "$LOG"; then mkdir "$LOG" || r11_fail no_log_space 68; fi
+    clean_dir "$LOG" || r11_fail bad_log_path 68
     exec "$RUNTIME" "$SRC/run-live.sh" --receiver "$SRC" "$PROVISIONED/identity" "$PROVISIONED/phone.plist" "$LOG" --attached
     exit 69
 fi
 # Only this project's already-installed menu is supported.
-clean_dir "${APP%/*}" && clean_dir "$APP" || stop menu_missing 71
-matches "$APP/launch.sh" 3175504159:260 && matches "$APP/menu-overlay.jar" 3442514437:19133 || stop menu_mismatch 71
-[ ! -L "$APP/enabled" ] && [ -f "$APP/enabled" ] && [ "$(cat "$APP/enabled")" = r7d ] || stop menu_inactive 71
-[ -w "$APP" ] || stop application_read_only 72
-. "$SRC/lifecycle.sh" || stop invalid_helper 69
+clean_dir "${APP%/*}" && clean_dir "$APP" || r11_fail menu_missing 71
+# Only the versioned K0742 project overlay is replaced. Do not modify HMI files.
+MENU_JAR="$APP/menu-overlay.jar"
+MENU_PREV="$APP/menu-overlay.before-icon-r11.jar"
+MENU_PNG="$APP/carplay-icon-v1.png"
+MENU_PART="$APP/menu-overlay.icon-v1.part"
+MENU_CARD="$SD/joint-diag/r11-menu"
+r11_menu_copy() {
+    if ! noentry "$MENU_PART"; then
+        [ -f "$MENU_PART" ] && [ ! -L "$MENU_PART" ] || return 1
+        rm "$MENU_PART" || return 1
+    fi
+    cp "$1" "$MENU_PART" && matches "$MENU_PART" "$3" &&
+        chmod 644 "$MENU_PART" && mv -f "$MENU_PART" "$2" && matches "$2" "$3"
+}
+r11_menu_known() {
+    matches "$MENU_JAR" 369140356:41762 || matches "$MENU_JAR" 280037409:38178
+}
+r11_menu_check() {
+    if matches "$MENU_JAR" 3442514437:19133; then
+        noentry "$MENU_PREV" || matches "$MENU_PREV" 3442514437:19133 || return 1
+    else
+        r11_menu_known && matches "$MENU_PREV" 3442514437:19133 || return 1
+    fi
+    if [ "$ACTION" = install ]; then
+        noentry "$MENU_PNG" || matches "$MENU_PNG" 532695309:1299 || return 1
+        clean_dir "$MENU_CARD" && matches "$MENU_CARD/menu-overlay.jar" 369140356:41762 &&
+            matches "$MENU_CARD/carplay-icon-v1.png" 532695309:1299 || return 1
+    fi
+    return 0
+}
+r11_menu_restore() {
+    if matches "$MENU_JAR" 3442514437:19133; then return 0; fi
+    r11_menu_known && matches "$MENU_PREV" 3442514437:19133 &&
+        r11_menu_copy "$MENU_PREV" "$MENU_JAR" 3442514437:19133 || r11_fail menu_restore_failed 74
+    echo "r11_menu=previous_restored"
+}
+r11_menu_install() {
+    r11_menu_check || r11_fail menu_changed 71
+    if noentry "$MENU_PREV"; then
+        r11_menu_copy "$MENU_JAR" "$MENU_PREV" 3442514437:19133 || r11_fail menu_backup_failed 74
+    fi
+    if noentry "$MENU_PNG"; then
+        r11_menu_copy "$MENU_CARD/carplay-icon-v1.png" "$MENU_PNG" 532695309:1299 || r11_fail menu_image_failed 74
+    fi
+    if matches "$MENU_JAR" 369140356:41762; then echo "r11_menu=icon_current"; return 0; fi
+    sync
+    r11_menu_copy "$MENU_CARD/menu-overlay.jar" "$MENU_JAR" 369140356:41762 || r11_fail menu_activate_failed 74
+    sync
+    echo "r11_menu=icon_updated reload=next_hmi_start"
+}
+
+matches "$APP/launch.sh" 3175504159:260 && r11_menu_check || r11_fail menu_mismatch 71
+[ ! -L "$APP/enabled" ] && [ -f "$APP/enabled" ] && [ "$(cat "$APP/enabled")" = r7d ] || r11_fail menu_inactive 71
+[ -w "$APP" ] || r11_fail application_read_only 72
+. "$SRC/lifecycle.sh" || r11_fail invalid_helper 69
 if ! mkdir "$LOCK" 2>/dev/null; then
-    clean_dir "$LOCK" || stop lock_creation_failed 67
-    stop receiver_busy_or_unknown_owner 67
+    clean_dir "$LOCK" || r11_fail lock_creation_failed 67
+    r11_fail receiver_busy_or_unknown_owner 67
 fi
-if ! echo "$$" > "$LOCK/owner"; then remove_empty_owned_dir "$LOCK"; stop lock_failed 67; fi
+if ! echo "$$" > "$LOCK/owner"; then remove_empty_owned_dir "$LOCK"; r11_fail lock_failed 67; fi
 release_update() {
     saved=$?
     trap - 0
@@ -108,36 +162,38 @@ release_update() {
 }
 trap 'release_update' 0
 trap 'exit 89' HUP INT TERM
+if [ "$ACTION" = restore-icon ]; then r11_menu_restore; exit 0; fi
 if noentry "$LIVE"; then
-    old_ok "$OLD" || stop missing_active_folder 73
-    mv "$OLD" "$LIVE" || stop recovery_failed 74
+    old_ok "$OLD" || r11_fail missing_active_folder 73
+    mv "$OLD" "$LIVE" || r11_fail recovery_failed 74
     echo "r11_recovery=previous_restored"
 fi
 if [ "$ACTION" = restore ]; then
-    if old_ok "$LIVE"; then echo "r11_restore=already_previous"; exit 0; fi
-    new_ok "$LIVE" && old_ok "$OLD" && noentry "$NEXT" || stop no_verified_backup 73
-    mv "$LIVE" "$NEXT" || stop move_active_failed 74
+    if old_ok "$LIVE"; then r11_menu_restore; echo "r11_restore=already_previous"; exit 0; fi
+    new_ok "$LIVE" && old_ok "$OLD" && noentry "$NEXT" || r11_fail no_verified_backup 73
+    mv "$LIVE" "$NEXT" || r11_fail move_active_failed 74
     if ! mv "$OLD" "$LIVE"; then
         noentry "$LIVE" && mv "$NEXT" "$LIVE"
-        stop restore_failed 74
+        r11_fail restore_failed 74
     fi
-    old_ok "$LIVE" || stop restore_verify 74
+    old_ok "$LIVE" || r11_fail restore_verify 74
+    r11_menu_restore
     echo "r11_restore=previous_restored"
     exit 0
 fi
-if new_ok "$LIVE"; then old_ok "$OLD" || stop missing_backup 73; echo "r11_install=already_current"; exit 0; fi
-old_ok "$LIVE" && noentry "$OLD" || stop unexpected_active_or_backup 73
-matches "$SD/r11-space" 3112215014:5900 || stop space_helper_changed 69
-"$SD/r11-space" || stop storage_check 72
+if new_ok "$LIVE"; then old_ok "$OLD" || r11_fail missing_backup 73; r11_menu_install; echo "r11_install=already_current"; exit 0; fi
+old_ok "$LIVE" && noentry "$OLD" || r11_fail unexpected_active_or_backup 73
+matches "$SD/r11-space" 3112215014:5900 || r11_fail space_helper_changed 69
+"$SD/r11-space" || r11_fail storage_check 72
 if noentry "$NEXT"; then
-    mkdir "$NEXT" || stop cannot_stage 72
+    mkdir "$NEXT" || r11_fail cannot_stage 72
 fi
-exact_tree "$NEXT" || stop unexpected_stage 73
+exact_tree "$NEXT" || r11_fail unexpected_stage 73
 # Verified staged copies survive interruptions. Never activate a partial file.
 PART="$APP/receiver.clean1-part"
 if ! noentry "$PART"; then
-    [ -f "$PART" ] && [ ! -L "$PART" ] || stop unexpected_partial 73
-    rm "$PART" || stop cannot_clear_partial 72
+    [ -f "$PART" ] && [ ! -L "$PART" ] || r11_fail unexpected_partial 73
+    rm "$PART" || r11_fail cannot_clear_partial 72
 fi
 for f in $FILES; do
     case "$f" in
@@ -150,25 +206,26 @@ for f in $FILES; do
         mmi-carplay-live) expected=3342078228:514102 ;;
         random) expected=3202544878:23264 ;;
         run-live.sh) expected=577963787:12135 ;;
-        *) stop unexpected_name 73 ;;
+        *) r11_fail unexpected_name 73 ;;
     esac
     if matches "$NEXT/$f" "$expected"; then continue; fi
-    noentry "$NEXT/$f" || stop unexpected_stage_file 73
-    cp "$SRC/$f" "$PART" || stop storage_or_copy 72
-    matches "$PART" "$expected" || stop copy_verify 74
-    chmod 755 "$PART" && mv "$PART" "$NEXT/$f" || stop stage_file 72
+    noentry "$NEXT/$f" || r11_fail unexpected_stage_file 73
+    cp "$SRC/$f" "$PART" || r11_fail storage_or_copy 72
+    matches "$PART" "$expected" || r11_fail copy_verify 74
+    chmod 755 "$PART" && mv "$PART" "$NEXT/$f" || r11_fail stage_file 72
 done
-new_ok "$NEXT" || stop stage_verify 74
-"$NEXT/mmi-carplay-live" --check-platform || stop target_runtime 65
-old_ok "$LIVE" && noentry "$OLD" || stop active_changed 73
-mv "$LIVE" "$OLD" || stop cannot_back_up 74
+new_ok "$NEXT" || r11_fail stage_verify 74
+"$NEXT/mmi-carplay-live" --check-platform || r11_fail target_runtime 65
+old_ok "$LIVE" && noentry "$OLD" || r11_fail active_changed 73
+mv "$LIVE" "$OLD" || r11_fail cannot_back_up 74
 if ! mv "$NEXT" "$LIVE"; then
     noentry "$LIVE" && mv "$OLD" "$LIVE"
-    stop activate_failed 74
+    r11_fail activate_failed 74
 fi
 if ! new_ok "$LIVE"; then
     noentry "$NEXT" && mv "$LIVE" "$NEXT" && mv "$OLD" "$LIVE"
-    stop active_verify 74
+    r11_fail active_verify 74
 fi
-old_ok "$OLD" || stop backup_verify 74
+old_ok "$OLD" || r11_fail backup_verify 74
+r11_menu_install
 echo "r11_install=receiver_updated carplay_session=unverified"

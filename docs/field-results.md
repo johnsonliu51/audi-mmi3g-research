@@ -46,7 +46,7 @@ The next vehicle test requires a newly built and verified receiver package with 
 
 ## Reproduce the public tests
 
-Run the [host suite](build.md) without a vehicle. The public tests use generated data. The full R11 simulations above cover additional vehicle-specific components.
+Run the [current R11 host suite](build.md) without a vehicle. The public tests use generated data. Earlier portable suites remain available in the historical source snapshot; the full R11 simulations above cover additional vehicle-specific components.
 
 - [NCM tests](../tests/test_ncm.c) split a padded transfer at every byte boundary and generate a synthetic orphan of the size seen in R7e. The receiver discards a completion with a missing header and resumes at the next completion. It allows at most four consecutive discards and 16 total. Directory and consumer errors still stop the stream. R8 did not exercise this recovery path on the vehicle.
 - [Audio tests](../tests/test_audio_ring.c) check WAV header reads, producer backpressure, metadata seeks, buffer wraparound and end of stream. The standalone buffer has no speaker output in the public suite.

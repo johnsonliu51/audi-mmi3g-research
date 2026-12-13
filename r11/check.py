@@ -23,7 +23,7 @@ for name, checksum in expected.items():
         raise SystemExit(f'Missing {name}. Initialize the pinned lwIP submodule first.')
     data = path.read_bytes().replace(b'\r\n', b'\n')
     if hashlib.sha256(data).hexdigest() != checksum:
-        raise SystemExit('Source differs from R11 clean1: ' + name)
+        raise SystemExit('Source differs from R11 inventory: ' + name)
 if set(units) - set(expected):
     raise SystemExit('Source inventory is incomplete')
 print(f'Checked {len(expected)} files including all {len(units)} QNX translation units.')

@@ -6,7 +6,7 @@ This directory contains the complete R11 receiver source for HN+_CN_AU3G_K0742 o
 
 ## Pairing reliability candidate (not a release)
 
-This branch addresses the field blockers `phone_pair_check` (56) and
+The current development source addresses the field blockers `phone_pair_check` (56) and
 `usb_configuration` (45). It allows a longer initial user-consent response,
 retains explicit refusal and transport-error exits, adds non-secret transport
 diagnostics, and observes transient configuration zero without forcing a USB
@@ -17,7 +17,7 @@ The original binary digest and card checksums below describe clean1 only.
 Build and test the modified receiver before use. The existing installer scripts
 intentionally remain unchanged and will reject a changed binary until a new
 verified application package is prepared. No QNX build, hardware trial, or
-successful phone authentication is claimed for this branch.
+successful phone authentication is claimed for this candidate.
 
 ## Check out the source
 
@@ -56,7 +56,7 @@ The December 13 verification build produced the following SHA-256 digest.
 a41bfeafa604b39299b64095ab351d28ce3a1885a6ad8e9411a96cb5d0204d10
 ```
 
-The build script compiles the receiver only. It uses [qnx-sources.txt](qnx-sources.txt) for link order. The older root-level build compiles a different program.
+The build script compiles the receiver only. It uses [qnx-sources.txt](qnx-sources.txt) for link order. The earlier root-level portable receiver and build are preserved in Git history, not in the current checkout.
 
 ## Build environment checkpoint (December 13, 2026)
 
@@ -72,12 +72,12 @@ After SDK setup, rerun the host checks, build the SH little-endian receiver, ver
 | [port/native](port/native/) | USB, pairing and authentication interfaces, control, display and H.264 |
 | [port/protocol](port/protocol/) | iAP2, USBMUX, Lockdown framing and AVC conversion |
 | [port](port/) | NCM framing, lwIP integration, media player, video routing and audio buffering |
-| [card](card/) | Five application scripts from the diagnostic build, including the updater and receiver launcher |
+| [card](card/) | Application updater, receiver launcher, and optional local identity-import script |
 | [helpers](helpers/) | Source for the storage check, file synchronization and crypto self-test utilities |
 
 ## Scope and dependencies
 
-The card scripts are provided for code review. They check the original payload checksums and expect an existing project diagnostic environment and the matching resident R7d menu. Copying this source tree to a blank SD card will not install the receiver. The scripts do not import accessory credentials.
+The card scripts include the observed clean1 application/menu updater and optional local authorized identity importer. They check the original payload checksums and expect an existing project diagnostic environment and matching resident R7d menu. Copying this source tree to a blank SD card will not install the receiver. The importer contains no credentials and does not provide accessory authorization. See [installation status and release requirements](../docs/install.md).
 
 The release excludes firmware, the diagnostic bootstrap, the QNX SDK and its random service, compiled helpers, the OpenSSL-based runtime library, media samples, certificates, private keys, pairing records and vehicle logs. The development runtime used OpenSSL 1.1.1w with a separate SH build of its SHA-512 implementation. An authorized accessory identity and phone acceptance remain separate requirements for a live session.
 
