@@ -6,11 +6,11 @@ The project targets the original MMI 3G Plus, using its AMI USB port and factory
 
 ## End-user goal
 
-Download one verified SD-card package, extract it to an empty compatible SD card, insert it into a supported MMI while parked, and follow the on-screen installation instructions. After installation, the CarPlay entry should appear in the factory MEDIA menu and start wired CarPlay. No user-side compiler, terminal, diagnostic bootstrap preparation or manual credential handling should be required.
+Download one verified SD-card package, extract it to an empty compatible SD card, copy the user's own authorized certificate and matching private key into the local `mfi/` folder, insert it into a supported MMI while parked, and follow the on-screen installation instructions. After installation, the CarPlay entry should appear in the factory MEDIA menu and start wired CarPlay. No user-side compiler, terminal, diagnostic bootstrap preparation should be required. Credential files are supplied by the owner; the installer handles local import automatically.
 
 **This is the intended workflow, not an available feature. Do not insert a GitHub source ZIP or the current updater into a stock vehicle as an installer.**
 
-[Installation status and release requirements](docs/install.md) · [Current SD updater scripts](r11/card/) · [R11 source and build](r11/README.md)
+[Installation status and release requirements](docs/install.md) · [Current SD updater scripts](r11/card/) · [MFi credential folder](r11/card/mfi/) · [R11 source and build](r11/README.md)
 
 ## Latest verified progress (December 13, 2026)
 
