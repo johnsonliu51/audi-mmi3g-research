@@ -38,7 +38,7 @@ From the repository root, use Python 3.10+ and GCC.
 python r11/check.py --cc gcc
 ```
 
-The check compares the ordered list of 98 translation units with [build-inputs.json](build-inputs.json), checks 468 file digests after normalizing line endings, and runs synthetic NCM stream and PCM ring tests. The tests use the R11 implementation and the shared fixtures in [tests](../tests/). These checks need no phone, credentials or QNX SDK.
+The check compares the ordered list of 98 translation units with [build-inputs.json](build-inputs.json), checks 469 file digests after normalizing line endings, and runs synthetic NCM stream and PCM ring tests. The tests use the R11 implementation and the shared fixtures in [tests](../tests/). These checks need no phone, credentials or QNX SDK.
 
 ## Cross-compile the receiver
 
