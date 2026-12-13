@@ -1,0 +1,3 @@
+[submodule "r11/lwip"]
+	path = r11/lwip
+	url = https://github.com/lwip-tcpip/lwip.git

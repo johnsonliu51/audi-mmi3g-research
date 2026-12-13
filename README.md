@@ -11,9 +11,11 @@ This project is building a receiver that runs on the original Audi MMI 3G Plus a
 | Display and sound | Local H.264 playback and the return to the factory UI were observed. Live phone video, hardware decoding and audible wired phone audio remain open. |
 | R11 candidate | The diagnostic card passed readback and the updater passed offline tests. Installation on K0742 still needs a vehicle run. |
 
-## What you can run here
+## R11 clean1 source
 
-This repository contains research source and synthetic tests. The public receiver now includes [NCM stream recovery](src/rx_trace.h). A [PCM audio buffer](src/audio_ring.c) is available for standalone testing. The vehicle-specific updater, SD image, credentials and phone data are excluded.
+The [full R11 receiver source and build instructions](r11/README.md) are available for K0742. A clean QNX SH build produced the same receiver binary as the R11 diagnostic card. [Application scripts](r11/card/) and [helper sources](r11/helpers/) are included for review. This is a source release. It excludes the vehicle bootstrap, firmware, SDK, binaries, credentials and phone data.
+
+The original [portable research tree](src/) remains available for the host suites below. It has a different entry point and build list. Use [R11 checks](r11/check.py) for the R11 source inventory and the standalone NCM and audio tests.
 
 ## Explore the project
 

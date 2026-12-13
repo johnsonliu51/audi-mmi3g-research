@@ -1,6 +1,6 @@
 # Build and test
 
-Run commands from the repository root.
+For the complete R11 clean1 receiver, follow the [R11 build instructions](../r11/README.md). The commands below cover the earlier portable receiver in `src/`. Run them from the repository root.
 
 ## Host tests
 
@@ -26,4 +26,4 @@ The output is `build/qnx/mmi-carplay-live`, an ELF32 little-endian SH executable
 
 ## Historical r6 build comparison
 
-The r6 candidate staged on the SD card has SHA-256 `e7490cf7129384804f94b6007bf8a11a88e15aeec8fe3e4a383f6edd6e68595d`. The public build script produced `061830bbae504c05625c951011114f304443add7cd9d9138fca556e968a27814` with the original SDK. The two ELF loadable segments matched the SD candidate byte for byte, including their load addresses and sizes. The whole-file fingerprints differ. These fingerprints apply only to the original r6 snapshot. The public tree now includes later NCM changes. The standalone audio ring is exercised by the host suite only. The full R11 vehicle candidate and its diagnostic installer are outside this public build.
+The r6 candidate staged on the SD card has SHA-256 `e7490cf7129384804f94b6007bf8a11a88e15aeec8fe3e4a383f6edd6e68595d`. The public build script produced `061830bbae504c05625c951011114f304443add7cd9d9138fca556e968a27814` with the original SDK. The two ELF loadable segments matched the SD candidate byte for byte, including their load addresses and sizes. The whole-file fingerprints differ. These fingerprints apply only to the original r6 snapshot. The public tree now includes later NCM changes. The standalone audio ring is exercised by the host suite only. R11 uses its own build script under the r11 directory.
