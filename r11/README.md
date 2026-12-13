@@ -77,7 +77,7 @@ After SDK setup, rerun the host checks, build the SH little-endian receiver, ver
 
 ## Scope and dependencies
 
-The card scripts include the observed clean1 application/menu updater and optional local authorized identity importer. They check the original payload checksums and expect an existing project diagnostic environment and matching resident R7d menu. Copying this source tree to a blank SD card will not install the receiver. The importer contains no credentials and does not provide accessory authorization. See [installation status and release requirements](../docs/install.md).
+The card scripts include the observed clean1 application/menu updater and optional local authorized identity importer. They check the original payload checksums and expect an existing project diagnostic environment and matching resident R7d menu. Copying this source tree to a blank SD card will not install the receiver. The importer contains no credentials and does not provide accessory authorization. Place the owner's authorized matching `identity.pk8` and `certificate.p7b` in the local SD card's root-level [mfi/](card/mfi/) folder before running the supported updater; the updater invokes the importer automatically. See [installation status and release requirements](../docs/install.md).
 
 The release excludes firmware, the diagnostic bootstrap, the QNX SDK and its random service, compiled helpers, the OpenSSL-based runtime library, media samples, certificates, private keys, pairing records and vehicle logs. The development runtime used OpenSSL 1.1.1w with a separate SH build of its SHA-512 implementation. An authorized accessory identity and phone acceptance remain separate requirements for a live session.
 
