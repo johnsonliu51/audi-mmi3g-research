@@ -12,14 +12,21 @@ Download one verified SD-card package, extract it to an empty compatible SD card
 
 [Installation status and release requirements](docs/install.md) · [Current SD updater scripts](r11/card/) · [MFi credential folder](r11/card/mfi/) · [R11 source and build](r11/README.md)
 
+## Milestone completed: MFi identity import (vehicle-tested)
+
+The SD-card MFi credential-import interface has been implemented and successfully tested on the physical K0742 MMI. The December 13 installer recorded `mfi_import=success` and exit 0; a subsequent receiver run recorded `identity_source=provisioned` and `r11_local_identity=opened`. The local import and subsequent receiver loading are completed milestones, not pending feature development. The published consolidated importer still needs a regression run against the vehicle; a cold-power-cycle persistence test was not recorded.
+
+**Next development priority: Lockdown pairing.** USBMUX and Lockdown connections were established, the iPhone public key matched, and the driver accepted the trust prompt. The pairing response then failed at `phone_pair_check` (exit 56). Diagnose the response/transport failure and verify successful user-approved pairing before proceeding to peer MFi authentication and live CarPlay. The independent USB configuration-zero blocker (45) also needs regression testing.
+
 ## Latest verified progress (December 13, 2026)
 
 | Area | Status |
 | --- | --- |
 | Existing project installation | R11 clean1 receiver and menu icon update reported on K0742 |
-| Accessory identity | Local import reported success; peer authorization not verified |
+| MFi credential import and local loading | **Completed / vehicle-tested** on K0742 (local import and subsequent receiver open succeeded) |
+| Peer MFi authentication | Not yet verified; pairing must first succeed in the current receiver path |
 | USB and IPv6 | USBMUX connection and IPv6 neighbor discovery observed |
-| Phone pairing | Phone public key matched; user reported accepting the trust dialog; pairing response failed |
+| Lockdown pairing | **Next research priority** — phone key matched and trust prompt accepted; pairing response failed (56) |
 | Other blocker | USB configuration zero caused a separate run to stop |
 | Display/audio | Local video observed in earlier tests; live iPhone picture and audible phone audio not verified |
 | Candidate fixes | Source updated; not cross-compiled or tested on hardware |
