@@ -10,7 +10,7 @@ Use Python 3.10 or later and a GCC-compatible C compiler with POSIX threads and 
 python tests/run.py --cc gcc
 ```
 
-The runner builds the core, session-policy and factory-key tests, then exercises the receiver's bulk I/O and cleanup code against simulated USB completions. Test executables and local reports are written under `build/`. No vehicle connection is needed.
+The runner tests NCM reassembly and recovery, PCM buffering, the protocol core, session policy and factory keys, then exercises the receiver's bulk I/O and cleanup code against simulated USB completions. Test executables and local reports are written under `build/`. No vehicle connection is needed.
 
 ## Build the K0742 receiver
 
@@ -24,4 +24,6 @@ sh tools/build-qnx.sh
 
 The output is `build/qnx/mmi-carplay-live`, an ELF32 little-endian SH executable using the QNX dynamic loader. The build script compiles the units listed in `tools/qnx-sources.txt`. The pinned lwIP commit is `6ca936f6b588cee702c638eee75c2436e6cf75de`.
 
-The r6 candidate staged on the SD card has SHA-256 `e7490cf7129384804f94b6007bf8a11a88e15aeec8fe3e4a383f6edd6e68595d`. The public build script produced `061830bbae504c05625c951011114f304443add7cd9d9138fca556e968a27814` with the original SDK. The two ELF loadable segments matched the SD candidate byte for byte, including their load addresses and sizes. The whole-file fingerprints differ. Both builds await a vehicle test.
+## Historical r6 build comparison
+
+The r6 candidate staged on the SD card has SHA-256 `e7490cf7129384804f94b6007bf8a11a88e15aeec8fe3e4a383f6edd6e68595d`. The public build script produced `061830bbae504c05625c951011114f304443add7cd9d9138fca556e968a27814` with the original SDK. The two ELF loadable segments matched the SD candidate byte for byte, including their load addresses and sizes. The whole-file fingerprints differ. These fingerprints apply only to the original r6 snapshot. The public tree now includes later NCM changes. The standalone audio ring is exercised by the host suite only. The full R11 vehicle candidate and its diagnostic installer are outside this public build.

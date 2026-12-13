@@ -1,6 +1,6 @@
 # Factory controls
 
-These are integration targets. The portable state model has passed 71 scripted checks. The vehicle menu, physical keys and cluster still need their MMI adapters.
+These are integration targets. The portable state model has passed 71 scripted checks. The driver saw the CarPlay source with the SD card removed. Menu launch, physical key routing and cluster output still need vehicle confirmation.
 
 | Driver action | Intended behavior |
 | --- | --- |

@@ -492,7 +492,7 @@ static void pause_ms(void *v,unsigned ms){struct timespec t;(void)v;t.tv_sec=ms/
  */
 #ifdef MMI_LIVE_NCM
 #include <pthread.h>
-#include "ncm_stream.h"
+#include "rx_trace.h"
 #include "lwip/init.h"
 #include "lwip/netif.h"
 #include "lwip/timeouts.h"
@@ -662,7 +662,7 @@ static int poll_bulk(struct bulk *b,struct live_net *net){
    b->rx_reported=1;
   }
   if(rc<0)return -1;
-  if(count&&mmi_ncm_stream_feed(&net->stream,b->rxbuf,count)){
+  if(count&&trace_feed(&net->stream,b->rxbuf,count)){
    printf("usb_bulk path=ncm_in phase=frame_parse actual=%u\n",count);return -1;
   }
   return 0;

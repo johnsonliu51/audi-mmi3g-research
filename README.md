@@ -2,13 +2,18 @@
 
 This project is building a receiver that runs on the original Audi MMI 3G Plus and connects to an iPhone through the AMI USB port. The test vehicle runs **HN+_CN_AU3G_K0742**, with **QNX 6.3.2** on a little-endian **Renesas SH7785**.
 
-**Current milestone:** The vehicle now exchanges IPv6 Ethernet frames with a Lightning iPhone over USB configuration 6. An SD-based installer also reported success installing a resident MEDIA menu entry. IPv6 neighbor discovery, accessory authentication, no-SD menu visibility and the first phone video frame are still unverified.
+**December 13, 2026** - The K0742 detected a Lightning iPhone as an IPv6 neighbor over USB in two vehicle runs. The driver also saw the CarPlay entry in the factory MEDIA menu with the SD card removed. **No iPhone CarPlay session or phone video frame has been verified.**
 
-| Revision | Where it ran | What happened |
-| --- | --- | --- |
-| r5 | MMI and Lightning iPhone | Configuration 6 opened. The first 20-byte USBMUX version write failed. The network interface opened and recorded zero Ethernet frames in either direction. USB configuration 1 was restored. |
-| r6 | Host tests and QNX SH cross-build | Bulk I/O now waits for a completion notification and records the driver result and byte count. |
-| r7d | K0742 MMI and Lightning iPhone | Configuration 6, CDC-NCM interfaces 5/6, received one and transmitted two IPv6 Ethernet frames. A later 24-byte receive completion failed NCM stream parsing. No IPv6 neighbor or phone video frame was obtained. The SD installer reported success, and USB configuration 1 was restored. |
+| Milestone | Evidence |
+| --- | --- |
+| USB networking | In R10, the MMI received 17 Ethernet frames, sent four and learned an IPv6 neighbor on CDC-NCM. |
+| Pairing and authentication | R8 timed out before sending a pairing request. R10 stopped earlier because the receiver had no local accessory identity. |
+| Display and sound | Local H.264 playback and the return to the factory UI were observed. Live phone video, hardware decoding and audible wired phone audio remain open. |
+| R11 candidate | The diagnostic card passed readback and the updater passed offline tests. Installation on K0742 still needs a vehicle run. |
+
+## What you can run here
+
+This repository contains research source and synthetic tests. The public receiver now includes [NCM stream recovery](src/rx_trace.h). A [PCM audio buffer](src/audio_ring.c) is available for standalone testing. The vehicle-specific updater, SD image, credentials and phone data are excluded.
 
 ## Explore the project
 
@@ -23,4 +28,4 @@ To run the host checks with Python 3.10+ and GCC with POSIX threads:
 python tests/run.py --cc gcc
 ```
 
-The public deliverable is research source. The target build requires a separately supplied QNX SDK. Running a phone session also requires the appropriate accessory identity and matching phone pairing record. See the [license and dependency notices](docs/licenses.md).
+The target build requires a separately supplied QNX SDK. Running a phone session also requires the appropriate accessory identity and matching phone pairing record. See the [license and dependency notices](docs/licenses.md).

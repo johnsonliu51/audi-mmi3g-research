@@ -6,6 +6,8 @@
 #include <stddef.h>
 #include <stdint.h>
 typedef void (*mmi_ncm_datagram)(void *, const uint8_t *, size_t);
+size_t mmi_ntb16_encode_aligned(uint8_t *, size_t, const uint8_t *, size_t,
+                                uint16_t, size_t, unsigned, unsigned, unsigned);
 /* Encode one Ethernet frame. packet_size is the actual endpoint max packet
  * size, not assumed 512. Buffers must not overlap. Zero means invalid input.
  * Returned transfer length includes optional USB pad; NTH length excludes it.

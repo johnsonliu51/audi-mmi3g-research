@@ -45,7 +45,7 @@ struct bulk {
     unsigned received,rx_status,tx_timeouts;
 };
 struct live_net {int stream;};
-static int mmi_ncm_stream_feed(int *stream,unsigned char *data,unsigned n)
+static int trace_feed(int *stream,const unsigned char *data,size_t n)
 {
     assert(n==64 && data[0]==0x42); ++*stream;return is("ncm_frame_error");
 }

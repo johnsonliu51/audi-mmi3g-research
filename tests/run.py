@@ -5,6 +5,8 @@ p=argparse.ArgumentParser();p.add_argument('--cc',default=os.environ.get('CC','c
 root=Path(__file__).resolve().parents[1];out=root/'build/portable';out.mkdir(parents=True,exist_ok=True)
 native=root/'src/native';protocol=root/'src/protocol'
 suites={
+ 'ncm':[root/'tests/test_ncm.c',root/'src/ncm_ntb16.c',root/'src/ncm_stream.c'],
+ 'audio':[root/'tests/test_audio_ring.c',root/'src/audio_ring.c'],
  'core':[native/'tests/test_core.c',native/'src/auth.c',native/'src/der.c',native/'src/identity_openssl.c',protocol/'iap2_csm.c'],
  'session':[native/'tests/test_session.c',native/'src/app.c',native/'src/plist.c'],
  'entry':[native/'interaction/test_entry.c',native/'interaction/entry.c'],

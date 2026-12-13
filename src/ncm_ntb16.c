@@ -6,25 +6,38 @@ static unsigned int u16(const uint8_t *p)
 static void put16(uint8_t *p, unsigned int n)
 { p[0] = (uint8_t)n; p[1] = (uint8_t)(n >> 8); }
 
+size_t mmi_ntb16_encode_aligned(uint8_t *out, size_t capacity, const uint8_t *frame,
+                        size_t length, uint16_t sequence, size_t packet_size,
+                        unsigned alignment, unsigned divisor, unsigned remainder)
+{
+    size_t table, data, block, transfer;
+    if (!out || !frame || !length || length>65535u || !packet_size ||
+        !alignment || alignment>65535u || !divisor || divisor>65535u || remainder>=divisor)
+        return 0;
+    table = ((12u+alignment-1)/alignment)*alignment;
+    data = table+16;
+    /* The negotiated remainder describes the payload after the Ethernet header. */
+    data += (divisor+remainder-(data+14)%divisor)%divisor;
+    block = data+length;
+    if (block>65535u) return 0;
+    transfer = block + (block % packet_size == 0 ? 1u : 0u);
+    if (capacity < transfer) return 0;
+    memset(out, 0, data);
+    memcpy(out, "NCMH", 4);
+    put16(out + 4, 12); put16(out + 6, sequence);
+    put16(out + 8, (unsigned int)block); put16(out + 10, (unsigned)table);
+    memcpy(out + table, "NCM0", 4);
+    put16(out + table+4, 16); put16(out + table+8, (unsigned)data);
+    put16(out + table+10, (unsigned int)length);
+    memcpy(out + data, frame, length);
+    if (transfer > block) out[block] = 0;
+    return transfer;
+}
+
 size_t mmi_ntb16_encode(uint8_t *out, size_t capacity, const uint8_t *frame,
                         size_t length, uint16_t sequence, size_t packet_size)
 {
-    size_t block, transfer;
-    if (!out || !frame || !length || length > 65535u - 28u || !packet_size)
-        return 0;
-    block = 28u + length;
-    transfer = block + (block % packet_size == 0 ? 1u : 0u);
-    if (capacity < transfer) return 0;
-    memset(out, 0, 28);
-    memcpy(out, "NCMH", 4);
-    put16(out + 4, 12); put16(out + 6, sequence);
-    put16(out + 8, (unsigned int)block); put16(out + 10, 12);
-    memcpy(out + 12, "NCM0", 4);
-    put16(out + 16, 16); put16(out + 20, 28);
-    put16(out + 22, (unsigned int)length);
-    memcpy(out + 28, frame, length);
-    if (transfer > block) out[block] = 0;
-    return transfer;
+    return mmi_ntb16_encode_aligned(out,capacity,frame,length,sequence,packet_size,4,1,0);
 }
 
 int mmi_ntb16_decode(const uint8_t *data, size_t length,

@@ -14,3 +14,11 @@
 __pycache__/
 build/
 private/
+*.pk8
+*.p7b
+*.p12
+*.pfx
+*.mobileprovision
+phone.plist
+mfi/
+r8-lab/
