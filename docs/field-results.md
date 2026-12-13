@@ -34,7 +34,19 @@ The application updater passed 23 simulated installation and recovery cases. Rea
 
 ## R11 clean1 - vehicle update and phone sessions (December 13, 2026)
 
-The updater initially encountered a shell syntax error. A subsequent attempt reported `receiver_updated` and `icon_updated`, but its local identity import stopped because the project directory was missing. A later installer receipt reported `already_current`, `mfi_import=success`, and exit 0; the receipt also reported that sync was unavailable. This is evidence of installation and local import, not independently verified durable storage or accessory authorization. Credentials, pairing records and original vehicle logs are not published.
+The updater initially encountered a shell syntax error. A subsequent attempt reported `receiver_updated` and `icon_updated`, but its local identity import stopped because the project directory was missing. A later installer receipt reported `already_current`, `mfi_import=success`, and exit 0; the receipt also reported that sync was unavailable. This is a successful real-vehicle test of the MFi credential-import interface. Subsequent receiver runs recorded `identity_source=provisioned`, and the pairing run recorded `r11_local_identity=opened identity_is_not_peer_acceptance=1`. Together these establish successful local import and subsequent identity loading. No independent cold-power-cycle persistence test was recorded, and the consolidated public importer has not yet had a separate vehicle regression run. Peer accessory authentication remains unverified. Credentials, pairing records and original vehicle logs are not published.
+
+**Completed milestone: local MFi import and loading.** The next excerpt summarizes non-secret markers from the actual installation, launcher and receiver logs (separate runs):
+
+```text
+mfi_persistence=/mnt/efs-persist
+mfi_import=success
+phase=finished release=r11-clean1 exit=0 result=already_current
+identity_source=provisioned
+r11_local_identity=opened identity_is_not_peer_acceptance=1
+```
+
+**Next milestone: Lockdown pairing.** The following phone-session evidence identifies the current blocker; it does not indicate a failed MFi credential import.
 
 In one phone session, USBMUX opened, the phone public key was retrieved, and a RAM pairing record was generated. The driver reported seeing the iPhone trust dialog and accepting it. The log recorded `pair_device_key_match=1`, a USB receive failure with zero bytes transferred, `pair_check_attempt=1 result=-2`, and `phone_pair_check` exit 56. The subsequent NCM test reported 11 received and 4 transmitted Ethernet frames and successful IPv6 neighbor discovery. The trust dialog and matching public key do not establish completed pairing or accessory authentication.
 
@@ -42,7 +54,7 @@ In another session the mode request completed, but the subsequent snapshot repor
 
 The [pairing reliability candidate](../r11/README.md) increases the first pairing response budget, retries only explicit pending responses, adds transport diagnostics, and briefly observes configuration zero before failing. It does not change the USB ACK timeout or bypass phone consent. It has not been cross-compiled or run on the MMI.
 
-The next vehicle test requires a newly built and verified receiver package with updated payload checksums. Confirm pairing, accessory authentication, video decoding and a visible phone frame in the same session. Hardware decoding, software fallback and audible wired phone audio need separate confirmation.
+The next vehicle test requires a newly built and verified receiver package with updated payload checksums. Prioritize diagnosing the Lockdown pairing response/transport failure and confirming successful user-approved pairing. Then confirm peer accessory authentication, video decoding and a visible phone frame in the same session. Hardware decoding, software fallback and audible wired phone audio need separate confirmation.
 
 ## Reproduce the public tests
 
