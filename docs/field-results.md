@@ -13,6 +13,8 @@ The counts below are Ethernet frames from the MMI's perspective. A dash means th
 | R8 | 19 / 4 | Yes | USBMUX version negotiation succeeded. A read timed out before the first pairing request. The session reported 44, then the process terminated with a segmentation fault (139). |
 | R9 hw1 | - | - | The mode request timed out at USB full speed. A later USBMUX write transferred zero of 20 bytes. The process exited with code 142. |
 | R10 av2 | 17 / 4 | Yes | A missing local accessory identity stopped the session with code 40. USBMUX and pairing were never attempted. The launcher completed. |
+| R11 clean1, pairing run | 11 / 4 | Yes | Phone key matched; pairing response failed with a USB receive error (`phone_pair_check`, 56). |
+| R11 clean1, configuration run | - | - | A post-mode-change snapshot reported configuration zero (`usb_configuration`, 45). |
 
 R8 and R10 used configuration 6, CDC-NCM control interface 5 and data interface 6. Both restored USB configuration 1. These short runs establish link-local connectivity. Sustained network throughput and the R8 timeout and crash remain open questions.
 
@@ -28,9 +30,19 @@ R9 used a direct AMI-to-Lightning cable. R10 used an AMI-to-USB adapter and a US
 
 The QNX SH candidate passed seven offline checks. The tests included 28 simulated receiver scenarios, 60 playback scenarios, 15 stream-read checks and four audio cases. Replay used simulated endpoints and matched 75 reference frames with FFmpeg. The media-store query fix has only been tested offline.
 
-The application updater passed 23 simulated installation and recovery cases. Readback matched all 14 application files and four existing diagnostic entry files. It requires the existing diagnostic environment and a matching resident R7d menu. Normal menu launches skip the test tone and sample. No R11 installation or phone session has been observed on the MMI.
+The application updater passed 23 simulated installation and recovery cases. Readback matched all 14 application files and four existing diagnostic entry files. It requires the existing diagnostic environment and a matching resident R7d menu. Normal menu launches skip the test tone and sample. These offline results predate the vehicle runs below.
 
-The next vehicle run needs an installation result, an observed menu launch and a phone session with an authorized accessory identity. A successful run should show pairing, authentication, video decoding and a visible phone frame in the same session. Hardware decoding, software fallback and audible wired phone audio need separate confirmation.
+## R11 clean1 - vehicle update and phone sessions (December 13, 2026)
+
+The updater initially encountered a shell syntax error. A subsequent attempt reported `receiver_updated` and `icon_updated`, but its local identity import stopped because the project directory was missing. A later installer receipt reported `already_current`, `mfi_import=success`, and exit 0; the receipt also reported that sync was unavailable. This is evidence of installation and local import, not independently verified durable storage or accessory authorization. Credentials, pairing records and original vehicle logs are not published.
+
+In one phone session, USBMUX opened, the phone public key was retrieved, and a RAM pairing record was generated. The driver reported seeing the iPhone trust dialog and accepting it. The log recorded `pair_device_key_match=1`, a USB receive failure with zero bytes transferred, `pair_check_attempt=1 result=-2`, and `phone_pair_check` exit 56. The subsequent NCM test reported 11 received and 4 transmitted Ethernet frames and successful IPv6 neighbor discovery. The trust dialog and matching public key do not establish completed pairing or accessory authentication.
+
+In another session the mode request completed, but the subsequent snapshot reported USB configuration zero. The receiver stopped at `usb_configuration` with exit 45, before checking local identity. No decoded phone frames were reported. A transient enumeration state is a hypothesis, not an established cause.
+
+The [pairing reliability candidate](../r11/README.md) increases the first pairing response budget, retries only explicit pending responses, adds transport diagnostics, and briefly observes configuration zero before failing. It does not change the USB ACK timeout or bypass phone consent. It has not been cross-compiled or run on the MMI.
+
+The next vehicle test requires a newly built and verified receiver package with updated payload checksums. Confirm pairing, accessory authentication, video decoding and a visible phone frame in the same session. Hardware decoding, software fallback and audible wired phone audio need separate confirmation.
 
 ## Reproduce the public tests
 
