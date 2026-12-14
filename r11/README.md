@@ -2,11 +2,11 @@
 
 This directory contains the complete R11 receiver source for HN+_CN_AU3G_K0742 on QNX 6.3.2, little-endian SH7785. It also contains the application updater scripts and the source for three supporting utilities.
 
-**Verification on December 13, 2026.** The original clean1 receiver matched the 514,102-byte receiver on the prepared diagnostic card byte for byte before the pairing changes. The [field results](../docs/field-results.md) now include installation and two R11 clean1 phone sessions. The MFi credential-import interface and subsequent local identity loading passed a vehicle test. Full Lockdown pairing, peer MFi authentication and live CarPlay remain unverified. The consolidated importer requires separate vehicle regression testing.
+**Verification on December 13, 2026.** The original clean1 receiver matched the 514,102-byte receiver on the prepared diagnostic card byte for byte before the pairing changes. The [field results](../docs/field-results.md) now include installation and two R11 clean1 phone sessions. The MFi credential-import interface and subsequent local identity loading passed a vehicle test. Later RX2–RX6 vehicle logs confirm Lockdown pairing and iAP2 peer authentication. Live CarPlay remains unverified. The consolidated importer requires separate vehicle regression testing.
 
-## Next research priority: Lockdown pairing (candidate, not a release)
+## Historical RX1 pairing candidate (public source, not latest vehicle build)
 
-Local MFi import is a completed feature milestone on the test vehicle, with successful installer and receiver-open logs. The active protocol blocker is the Lockdown pairing response at `phone_pair_check` (56) following the reported iPhone trust approval. See the [field evidence](../docs/field-results.md). The separate USB configuration-zero issue also requires validation.
+Local MFi import is a completed feature milestone on the test vehicle, with successful installer and receiver-open logs. The historical RX1 protocol blocker was the Lockdown pairing response at `phone_pair_check` (56). RX2 resolved it in vehicle tests. See the [field evidence](../docs/field-results.md). The separate USB configuration-zero issue also requires validation.
 
 Once the entire Pair request is on the wire, its final USBMUX segment can
 receive its cumulative ACK within the remaining Pair budget. The first attempt
@@ -24,7 +24,7 @@ snapshot. The observation code never writes a configuration. See the
 The original binary digest and card checksums below describe clean1 only.
 Build and test the modified receiver before use. The existing installer scripts
 intentionally remain unchanged and will reject a changed binary until a new
-verified application package is prepared. The [PR1 receiver](../public-review/README.md) was cross-compiled for SH4 and reproduced from the source archive. A vehicle trial and successful phone authentication remain pending.
+verified application package is prepared. The [PR1 receiver](../public-review/README.md) was cross-compiled for SH4 and reproduced from the source archive. RX1 vehicle pairing still failed; subsequent RX2–RX6 tests succeeded. This checkout is RX1, not the matching RX6 source. See [network control investigation](../docs/control-session.md).
 
 ## Check out the source
 
