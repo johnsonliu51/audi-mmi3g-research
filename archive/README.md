@@ -1,0 +1,13 @@
+# 历史版本索引
+
+本目录是历史入口，不是下载安装页。保留原路径和 Git 历史，以免旧链接及现有构建脚本失效。当前没有面向原厂车机的安装发行版。
+
+| 记录 | 保存位置 | 验证边界 |
+| --- | --- | --- |
+| clean1 更新流程 | [固定快照](https://github.com/johnsonliu51/audi-mmi3g-research/tree/39fd61ea99c21d1a847773498a14d44240c9f9f1) | 依赖已有应用和菜单，不是原厂首次安装 |
+| RX1 Public Review 1 | [固定快照：测试指南、应用包、对应源码、校验](https://github.com/johnsonliu51/audi-mmi3g-research/tree/4e6b98d920c94563ea98e3698020b38273abbb6e/public-review) | 历史开发测试包，模拟通过，未证实实车配对或原厂首装 |
+| 早期配对可靠性分支 | [固定快照](https://github.com/johnsonliu51/audi-mmi3g-research/tree/683f526586c19480fae8cbb1e00ebef97bd1a49a) | 已保存在主线历史，不作为独立下载或支持分支 |
+| RX2–RX6 实车记录 | [实车结果](../docs/field-results.md#rx1rx6-vehicle-progress-december-14-2026) | 与公开 RX1 源码及二进制不是同一版本 |
+| RX7 诊断候选 | [调查记录](../docs/control-session.md) · [验证与发布门槛](../docs/rx7-vehicle-validation.md) | 诊断补丁不是已发布的车机二进制，也不代表 CarPlay 已跑通 |
+
+旧包保留其对应源码、校验清单和分发声明。新的包须与可分发源码、许可证和验证证据逐项对应。不要将未审计的车机归档、私人凭据或原始日志追加到公开历史。
