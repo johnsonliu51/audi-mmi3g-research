@@ -12,11 +12,13 @@ The current target is HN+_CN_AU3G_K0742 on QNX 6.3.2 / SH7785. Other firmware tr
 
 ## Supply your MFi identity — implemented and vehicle-tested
 
-The local SD-card import interface passed a real-vehicle test on December 13, 2026. Installation completed with `mfi_import=success` and exit 0, and a later receiver run opened the provisioned identity. This is a completed feature milestone. The next protocol research task is Lockdown pairing (`phone_pair_check`, exit 56), not initial MFi importer development. See [field evidence](field-results.md).
+The local SD-card import interface passed a real-vehicle test on December 13, 2026. Installation completed with `mfi_import=success` and exit 0, and a later receiver run opened the provisioned identity. This is a completed feature milestone. RX2–RX6 later confirmed Lockdown pairing and iAP2 peer authentication. The next task is the network control session. The public RX1 package and historical clean1 updater do not reproduce RX6. See [field evidence](field-results.md).
 
 Copy your own authorized, matching `identity.pk8` and `certificate.p7b` into the root-level `mfi/` directory on the local SD card, not to GitHub. The directory and filename instructions are included in [r11/card/mfi/README.md](../r11/card/mfi/README.md). When the existing diagnostic entry runs the updater successfully, `joint-diag/run.sh` automatically invokes `provision-mfi.sh` to import both files. An empty folder or missing file stops the credential step. A different existing identity will not be overwritten. On a subsequent connection the receiver uses the imported identity for the accessory authentication exchange; successful import is not proof that the iPhone accepts it or completes CarPlay authentication.
 
-## Existing development card
+## Existing development card (historical clean1 scripts)
+
+The owner has since successfully applied RX2–RX6 delta updates in the existing installation, as documented in [field results](field-results.md). The matching RX6 application/source archives and stock bootstrap have not been published.
 
 The checked-in updater sources correspond to the clean1 card and its local credential-import revision. They include:
 
