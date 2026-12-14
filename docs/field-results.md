@@ -1,6 +1,6 @@
 # Field results
 
-Updated December 13, 2026. These observations apply to one K0742 head unit and a Lightning iPhone. The MMI has exchanged USB network traffic with the phone. Pairing, accessory authentication and a decoded video frame from the phone remain unverified.
+Updated December 14, 2026. These observations apply to one K0742 head unit and a Lightning iPhone. RX2–RX6 confirm Lockdown pairing and iAP2 accessory authentication; network control connection and live phone media remain unverified.
 
 ## Vehicle runs
 
@@ -46,7 +46,7 @@ identity_source=provisioned
 r11_local_identity=opened identity_is_not_peer_acceptance=1
 ```
 
-**Next milestone: Lockdown pairing.** The following phone-session evidence identifies the current blocker; it does not indicate a failed MFi credential import.
+**Historical clean1 blocker: Lockdown pairing.** The following phone-session evidence describes the earlier blocker; RX2 subsequently resolved it.
 
 In one phone session, USBMUX opened, the phone public key was retrieved, and a RAM pairing record was generated. The driver reported seeing the iPhone trust dialog and accepting it. The log recorded `pair_device_key_match=1`, a zero-byte USB completion, `pair_check_attempt=1 result=-2`, and `phone_pair_check` exit 56. The subsequent NCM test reported 11 received and 4 transmitted Ethernet frames and successful IPv6 neighbor discovery. The trust dialog and matching public key do not establish completed pairing or accessory authentication.
 
@@ -64,11 +64,34 @@ A synthetic phone sent the same successful Lockdown response after 12 seconds, w
 | `ab97506` | 0 at 12 s | -3 at 5 s |
 | `pair-rx1` | 0 at 12 s | 0 at 12 s |
 
-The combined case reproduces the clean1 result. Actual phone ACK timing remains unknown. The [candidate](../r11/README.md) changes the final Pair segment deadline and gates delivery on a full ACK. It keeps the USB driver timers, device key check, consent requirement and refusal handling. The PR1 receiver has been cross-compiled twice with matching output. Its vehicle test is pending.
+The combined case reproduces the clean1 result. Actual phone ACK timing remains unknown. The [candidate](../r11/README.md) changes the final Pair segment deadline and gates delivery on a full ACK. It keeps the USB driver timers, device key check, consent requirement and refusal handling. The PR1 receiver has been cross-compiled twice with matching output. The later RX1 vehicle tests still stopped at pairing; see RX1–RX6 evidence below.
 
 On the next authorized test, look for `build=pair-rx1`, `pair_reply_window_ms`, `pair_ack_remaining_ms`, `pair_request_result` and `pair_check_attempt`. The difference between the two window values estimates ACK latency. A `mux_ack_timeout=1` line identifies outstanding bytes at expiry. An ACK followed by -3 points to the response deadline. A negative `mux_rx` result indicates a failed USB completion. Check `usb_configuration_settle` separately. Do not include device identifiers, credentials or message bodies in diagnostic reports.
 
-Use the [PR1 guide](../public-review/README.md) for a new application installation in an authorized test environment. Existing clean1 installations need a separate update. Prioritize diagnosing the Lockdown pairing response/transport failure and confirming successful user-approved pairing. Then confirm peer accessory authentication, video decoding and a visible phone frame in the same session. Hardware decoding, software fallback and audible wired phone audio need separate confirmation.
+Use the [PR1 guide](../public-review/README.md) for a new application installation in an authorized test environment. Existing clean1 installations need a separate update. This was the RX1 test objective; RX2–RX6 subsequently confirmed pairing and iAP2 acceptance. The current objective is the network control session. Hardware decoding, software fallback and audible wired phone audio need separate confirmation.
+
+## RX1–RX6 vehicle progress (December 14, 2026)
+
+The owner's exported development-card logs contain 20 update receipts and eight export sets. Deduplicating phone-session files by SHA-256 yields ten distinct runs (two clean1, two RX1, two RX2 and one each RX3–RX6). The latest card is RX6; RX5 reached furthest on the network path. The public source and PR1 archive remain RX1, so the following is field evidence, not a claim that RX6 source or binaries have been published.
+
+| Build | Pairing result | IPv6 neighbor / frames RX:TX | Furthest stage / exit |
+| --- | --- | --- | --- |
+| pair-rx1 (2 runs) | -3, 5133/5247 ms | Yes | phone_pair_check / 56 |
+| pair-rx2 (2 runs) | 0, 123/128 ms | Yes, 9:4 and 10:4 | control_listener / 51 |
+| pair-rx3 | 0, 108 ms | Yes, 10:4 | listener opened, CarKit connection / 49 |
+| pair-rx4 | 0, 104 ms | Yes, 11:4 | control endpoint queued, video_session / 52 |
+| pair-rx5 | 0, 117 ms | Yes, 9:4 | no control connection, video_session / 52 |
+| pair-rx6 | 0, 108 ms | No, 0:0 | ipv6_neighbor / 34 |
+
+All six distinct RX2–RX6 runs show successful Pair response, Lockdown session/TLS, CarKit connection, iAP2 certificate and challenge exchange, peer acceptance and identification acceptance (`iap2_verified=AA05+1D02`). This establishes successful user-approved pairing and iAP2 accessory authentication on the test phone; it does not certify a commercial MFi product or prove a live CarPlay session.
+
+RX2 initially failed the storage check (72); the subsequent delta updater succeeded. RX2–RX6 delta installation receipts report two updated files, seven shared files and two backup files. RX5/RX6 backed up the preceding receiver on SD. These are updates to an existing project installation, not stock-unit first installation.
+
+RX5 used configuration 6, NCM control/data interfaces 5/6. The receiver opened port 49153, included the device ID in the control announcement and queued the endpoint. USBMUX reported all outstanding bytes acknowledged. After 30005 ms the receiver reported zero accepted/rejected TCP connections, zero control RX/TX chunks, zero initial setup, zero SYN in/SYN-ACK out, and 17 received / 7 transmitted Ethernet frames during the control path (no TX timeouts). The transport ACK does not prove the phone accepted the endpoint message. No phone frames were decoded.
+
+RX6 instead used control/data interfaces 3/4, with no received or transmitted Ethernet frames and four out-not-ready timeouts during neighbor discovery. CarKit also reported an ACK timeout (exit 49); the primary exit was 34. This is a regression in the observed network path, not a regression in Pair or iAP2 authentication. The single RX6 run cannot establish a unique cause.
+
+**Next research priority: establishing the network control session.** Use RX5 as the best observed baseline; preserve RX6 as a diagnostic experiment. The immediate goal is a real inbound TCP connection on the advertised endpoint, then a valid control exchange and media setup. See [control-session investigation](control-session.md). Neither RTSP setup nor live video/audio is verified. Raw owner logs, identities and device identifiers are not published.
 
 ## Reproduce the public tests
 
