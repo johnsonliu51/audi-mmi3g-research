@@ -6,13 +6,11 @@
 
 **最新实车版本 RX6；RX5 是目前推进最远的网络基准。Lockdown 配对和 iAP2 MFi 认证已通过实车测试，下一阶段是建立 CarPlay 网络控制连接。公开源码与下载包仍为 RX1，尚未同步 RX2–RX6 源码和二进制，不代表最新实车版本。**
 
-## [Public Review 1 · 下载与测试说明](public-review/README.md)
+## Start here / 从这里开始
 
-**[Application ZIP](https://github.com/johnsonliu51/audi-mmi3g-research/raw/refs/heads/main/public-review/R11-pair-rx1-PR1.zip)** · [Matching source](https://github.com/johnsonliu51/audi-mmi3g-research/raw/refs/heads/main/public-review/R11-pair-rx1-PR1-source.zip) · [Checksums](public-review/SHA256SUMS) · [Report a result](https://github.com/johnsonliu51/audi-mmi3g-research/issues/new?template=public-review.md)
-
-首装应用无需旧版接收器。仅适用于已有授权执行入口和兼容 USB 配置的 K0742 开发环境。未改装原厂车机无法仅靠插卡启动。此 RX1 下载包的实车配对未成功；后续 RX2–RX6 已成功配对。实时画面及音频仍待验证。
-
-PR1 installs the application on an authorized K0742 development setup without a previous R7d or clean1 install. Stock SD auto-start and a verified live CarPlay session remain open. Read the [test guide](public-review/README.md#english) before using the package.
+- **车主：** [实车验收与 SD 卡安装边界](docs/rx7-vehicle-validation.md)。目前没有插卡即用的原厂安装包。
+- **开发者：** [网络控制会话现状](docs/control-session.md) · [实车测试记录](docs/field-results.md)。RX7 是诊断候选，不是可用版本。
+- **历史下载和旧版：** [历史版本索引](archive/README.md)。Public Review 1 是 RX1 开发测试包，不是最新实车版本。
 
 The project targets the original MMI 3G Plus, using its AMI USB port and factory display, without an external CarPlay box. The only vehicle target tested so far is **HN+_CN_AU3G_K0742 / QNX 6.3.2 / SH7785 little-endian**.
 
