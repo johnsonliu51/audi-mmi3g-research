@@ -1,6 +1,8 @@
 # Network control session investigation
 
-Updated December 14, 2026. Based on the [RX1–RX6 field evidence](field-results.md#rx1rx6-vehicle-progress-december-14-2026). RX5 is the furthest observed baseline; RX6 is the newest tested build. Public source is still RX1. Do not apply RX1 patches blindly to RX6 or claim a new executable is validated without its matching sources and a hardware test.
+> **2026-12-17** · [RX15b-d2 开发评审与源码 / Current source and test results](../rx15b-d2/README.md). 以下为历史记录与早期版本说明。尚无原厂车机首次安装包。
+
+Updated December 14, 2026. Based on the [RX1–RX6 field evidence](field-results.md#rx1rx6-vehicle-progress-december-14-2026). In this December 14 comparison RX5 reached the furthest network milestone. RX6 was the latest tested build and RX1 was the public source at that time. Do not apply RX1 patches blindly to RX6 or claim a new executable is validated without its matching sources and a hardware test.
 
 ## Observed boundary
 

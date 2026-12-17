@@ -1,5 +1,7 @@
 # SD installation status
 
+> **2026-12-17** · [RX15b-d2 开发评审与源码 / Current source and test results](../rx15b-d2/README.md). 以下为历史记录与早期版本说明。尚无原厂车机首次安装包。
+
 ## [Public Review 1](../public-review/README.md)
 
 PR1 is an application-level first install for an authorized development environment. It requires a compatible USB policy and a local operator entry. Use its own ACTION.txt workflow. The historical updater instructions below do not apply to PR1. No factory SD bootstrap is provided.

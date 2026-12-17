@@ -1,6 +1,6 @@
 # R11 Public Review 1
 
-> **Historical public RX1 package / 历史公开 RX1 包（2026-12-14 更新）：** 后续 RX2–RX6 实车测试已通过 Lockdown 配对及 iAP2 配件认证；RX5 推进到 TCP 控制监听，尚未建立手机连接。此下载仍为 RX1，不包含 RX2–RX6 成果。参见 [最新实车进展](../docs/field-results.md#rx1rx6-vehicle-progress-december-14-2026) 与 [网络控制研究](../docs/control-session.md)。The following guide describes this particular RX1 package, not the latest vehicle build.
+> **2026-12-17** · [RX15b-d2 开发评审与源码 / Current source and test results](../rx15b-d2/README.md). 以下为历史记录与早期版本说明。尚无原厂车机首次安装包。 本页下载仍为 RX1。This download remains RX1.
 
 **Audi MMI 3G Plus · 有线 CarPlay 协作测试**　｜　[English](#english)　｜　[提交测试结果](https://github.com/johnsonliu51/audi-mmi3g-research/issues/new?template=public-review.md)
 

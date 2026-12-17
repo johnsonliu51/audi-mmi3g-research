@@ -1,5 +1,9 @@
 # Field results
 
+> **2026-12-17** · [RX15b-d2 开发评审与源码 / Current source and test results](../rx15b-d2/README.md). 以下为历史记录与早期版本说明。尚无原厂车机首次安装包。
+>
+> RX13 and RX14 reached video configuration. RX15a installed but stopped at phone pairing (56). RX15b-d1 stopped before copying (72). RX15b-d2 awaits vehicle testing.
+
 Updated December 14, 2026. These observations apply to one K0742 head unit and a Lightning iPhone. RX2–RX6 confirm Lockdown pairing and iAP2 accessory authentication; network control connection and live phone media remain unverified.
 
 ## Vehicle runs
