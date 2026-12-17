@@ -1,6 +1,6 @@
 # Network control session investigation
 
-> **2026-12-17** · [RX15b-d2 开发评审与源码 / Current source and test results](../rx15b-d2/README.md). 以下为历史记录与早期版本说明。尚无原厂车机首次安装包。
+> **December 17, 2026** · [RX15b-d2 source and test results](../rx15b-d2/README.md). This page covers earlier builds. No first-install package is available for stock units.
 
 Updated December 14, 2026. Based on the [RX1–RX6 field evidence](field-results.md#rx1rx6-vehicle-progress-december-14-2026). In this December 14 comparison RX5 reached the furthest network milestone. RX6 was the latest tested build and RX1 was the public source at that time. Do not apply RX1 patches blindly to RX6 or claim a new executable is validated without its matching sources and a hardware test.
 
@@ -43,4 +43,3 @@ The public RX1 source and archives have not been replaced with the supplied RX6 
 ## Definition of progress
 
 A new run must report an actual inbound TCP handshake and accepted control socket from the test phone before declaring control connectivity solved. A valid control request/reply and successful setup are separate milestones. A decoded live phone frame plus visual confirmation on the MMI is required for video. Audible phone audio and controls need independent tests. Matching RX5/RX6 sources have now been obtained locally and the RX7 diagnostic patch prepared. The remaining gates are the licensed QNX build, a verified delta installer and an authorized parked-vehicle test.
-

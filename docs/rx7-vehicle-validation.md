@@ -1,31 +1,29 @@
-# RX7 实车验收与 SD 卡发布清单
+# RX7 vehicle validation and SD release checklist
 
-> **2026-12-17** · [RX15b-d2 开发评审与源码 / Current source and test results](../rx15b-d2/README.md). 以下为历史记录与早期版本说明。尚无原厂车机首次安装包。
+> **December 17, 2026** · [RX15b-d2 source and test results](../rx15b-d2/README.md). This page covers earlier builds. No first-install package is available for stock units.
 
-**当前没有能在未改装原厂车机上插卡启用 CarPlay 的发行包。** 本页把现有开发环境的测试与未来原厂首装验收分开。唯一实车测试目标为 `HN+_CN_AU3G_K0742 / QNX 6.3.2 / SH7785 little-endian`。其他固件、地区和平台均未验证。
+The only tested target is `HN+_CN_AU3G_K0742 / QNX 6.3.2 / SH7785 little-endian`. Other regions, firmware and hardware remain unverified.
 
-## 已有授权开发环境：下一轮测试
+## Authorized development setup
 
-1. **保留基线。** 车辆停稳，供电稳定。保留能回退的现用卡和经校验的 RX5 基准版本。RX5 有 IPv6 邻居及监听，RX6 改选另一 USB 网络接口后未收到帧。
-2. **核验候选。** RX7 是针对匹配 RX6 的诊断补丁，不是 RX1 的更新包。使用合法工具链生成匹配二进制与清单；核验目标、基准版本、文件校验以及回滚方法。不把历史 RX1 应用包或 clean1 更新器当作 RX7。不要更改已验证的配对或认证设置。
-3. **只记录必要结果。** 用同一台授权使用的 iPhone、线缆和开发车机，先验证基线，再测候选。确认网络接口、IPv6 邻居、监听器就绪、入站 SYN 和已接受连接分别是否出现。记录聚合计数和退出码，不提交原始网络负载、地址、设备标识、配对记录或凭据。
-4. **按结果决定下一步。** 如果没有 IPv6 邻居，先处理网络接口回归。如果有邻居但看不到手机 SYN，继续检查地址、端点就绪及手机是否发起连接，不先改音视频。如果看到 SYN 但未接受连接，先看本地监听与网络栈。只有实际手机控制连接被接受后，才继续验证应用层控制交换、实时画面、声音、按键与退出恢复。主机回环结果不能代替实车。
+1. Park with stable power. Keep the working card and a verified RX5 rollback build. RX5 reached IPv6 neighbor discovery and opened a listener. RX6 received no frames after switching interfaces.
+2. RX7 targets the matching RX6 source. Use an authorized toolchain and verify the platform, baseline, hashes and recovery plan. Keep the established pairing and authentication settings. Neither RX1 nor clean1 supplies RX7.
+3. Compare baseline and candidate on the same authorized phone, cable and head unit. Record interface selection, IPv6 neighbors, listener readiness, inbound SYNs and accepted connections separately. Report counters and exit codes only. Keep payloads, addresses, identifiers, pairing records and credentials private.
+4. If no neighbor appears, investigate the interface change. If a neighbor appears without a phone SYN, check addressing, endpoint readiness and phone initiation. If a SYN arrives without an accepted connection, check the local listener and stack. Verify control messages and live media only after the phone connects. Host loopback alone cannot confirm vehicle behavior.
 
-| 验收点 | 可接受的证据 |
+| Check | Required evidence |
 | --- | --- |
-| 网络就绪 | 授权实车看见手机 IPv6 邻居，监听器与已公布端点一致 |
-| 控制连接 | 手机发起的 TCP 连接被接受 |
-| 控制会话 | 实际手机请求/应答及会话建立成功 |
-| 实时使用 | 原屏显示实际手机画面，手机音频可听，原车控制有效 |
-| 恢复 | 断开手机后原厂界面和音频恢复，无需强制重启；再次连接可用 |
+| Network | Phone IPv6 neighbor and listener matching the advertised endpoint |
+| Connection | Accepted phone-initiated TCP connection |
+| Control | Actual phone requests, responses and session establishment |
+| Live operation | Phone picture on the factory screen, audible audio and working controls |
+| Recovery | Factory UI and audio return after disconnection without a forced restart. Reconnection succeeds. |
 
-## 未改装原厂车机：发布闸门
+## Requirements for a stock SD release
 
-只有以下条件全部实测后，才提供面向车主的一张卡首装包：
+- An authorized entry point for the firmware must work without a development menu. Never use the firmware update screen.
+- Default to inspection only. Refuse writes on platform, storage or integrity mismatch. Separate installation, verification, activation and rollback. Preserve existing builds and identities and provide a receipt free of personal data.
+- Test first installation, repeat installation, power-loss recovery, removal and all live functions on a clean target. Confirm safe refusal on unsupported hardware.
+- Match distributable binaries with source, third-party notices and SHA-256 checksums. Exclude firmware, personal data and raw logs.
 
-- 有获授权、适用于目标固件的执行入口，不依赖已安装的开发菜单；不能用固件更新菜单代替该入口。
-- 首次执行默认只检查；固件、硬件、容量或完整性不符时，不写入车机。安装、校验、激活和回滚相互分开；故障不会覆盖另一版或已存在的身份。完成后提供不包含个人信息的回执。
-- 已验证一台干净原厂目标机的首次安装、重复安装、断电恢复、卸载和上表所列的实时功能；另在不支持的平台确认能安全拒绝。
-- 同一版本的源码、可分发二进制、第三方声明和 SHA-256 清单一致。包中不含固件、个人材料或原始日志。
-
-当前只可参考 [历史 RX1 开发测试指南](../public-review/README.md) 复核该历史包；不要用它升级已经运行 RX2–RX6 的车机，也不要将源码压缩包放进原厂固件更新界面。[网络会话调查](control-session.md)记录 RX7 当前状态。
+Use the [RX1 guide](../public-review/README.md) only for that historical package. Do not use it to upgrade later builds. See the [RX7 investigation](control-session.md).

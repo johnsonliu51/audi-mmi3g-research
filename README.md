@@ -2,17 +2,15 @@
 
 ## RX15b-d2 developer review · 2026-12-17
 
-**实车已进入视频配置阶段，尚未确认手机首帧在车机屏幕显示。** RX13 收到 H.264 High Profile 3.0 配置。RX15a 是最近一次确认安装成功的版本，随后一次连接在配对检查退出 56。RX15b-d1 因空间不足退出 72。d2 已通过离线测试并写入测试卡，等待实车验证。
-
 **RX13 reached H.264 High Profile video configuration. Live display remains unconfirmed.** RX15a is the last verified installation. RX15b includes a timing correction and d2 revises installer space checks. Neither change has been confirmed on the vehicle.
 
-[开发评审与测试结果 / Review](rx15b-d2/README.md) · [RX15b-d2 源码 / Source ZIP](rx15b-d2/R11-pair-rx15b-d2-source.zip) · [SHA-256](rx15b-d2/SHA256SUMS)
+[Developer review and test results](rx15b-d2/README.md) · [RX15b-d2 source ZIP](rx15b-d2/R11-pair-rx15b-d2-source.zip) · [SHA-256](rx15b-d2/SHA256SUMS)
 
-## Start here / 从这里开始
+## Start here
 
-- **车主**　目前没有面向原厂车机的插卡首装包。请勿用源码包制卡。[安装条件](docs/install.md)
-- **开发者**　[版本记录、复现步骤与下一次验收](rx15b-d2/README.md) · [实车研究历史](docs/field-results.md)
-- **历史版本**　[历史下载索引](archive/README.md)。Public Review 1 对应 RX1。
+- **Owners** — No first-install package is available for stock units. Keep the source ZIP off the vehicle SD card. [Installation requirements](docs/install.md)
+- **Developers** — [Build history, offline checks and next vehicle test](rx15b-d2/README.md) · [Field results](docs/field-results.md)
+- **Earlier versions** — [Archive index](archive/README.md). Public Review 1 covers RX1.
 
 The project targets the original MMI 3G Plus, using its AMI USB port and factory display, without an external CarPlay box. The only vehicle target tested so far is **HN+_CN_AU3G_K0742 / QNX 6.3.2 / SH7785 little-endian**.
 

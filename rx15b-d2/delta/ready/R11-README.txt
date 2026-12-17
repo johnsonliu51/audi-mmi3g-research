@@ -1,17 +1,38 @@
-﻿R11 pair-rx15b 增量更新 d2 · K0742 开发卡
-仅适用于已安装 pair-rx15a 的 K0742 项目开发车机。临时测试 NCM 配置 6、控制 3、数据 4、通知 0x87、IN 0x88、OUT 0x06。若布局不符，停止连接。
-车辆停稳、保持供电，断开手机和网卡。等车机界面完全出现后再等 60 秒，插入 SD1。
-读写中不要拔卡、按 MEDIA、重启或断电。没有进度弹窗。至少等待两分钟，确认读写停止后再取卡。
-本次只替换 mmi-carplay-live 和 checksums.txt，共 461738 字节。其余 7 个文件原地复用。
-保留原版和历次备份。pair-rx15a 的两个回滚文件位于本卡 R11-backup-rx15a 目录，请保留该目录及旧的 R11-backup-rx4、R11-backup-rx5, R11-backup-rx6, R11-backup-rx7, R11-backup-rx8, R11-backup-rx9, R11-backup-rx10, R11-backup-rx11, R11-backup-rx12, R11-backup-rx13, R11-backup-rx14 目录。
-仅清理本应用旧安装器的暂存目录、复制中间文件和增量工作目录。不清理系统、日志、用户资料或备份。
-以 R11-RESULT.txt 的新回执及 joint-diag/logs/r11-N/update.txt 为准。
-r11_mode=delta release=pair-rx15b-d2 代表新安装器已经启动。
-r11_delta=verified 和 result=receiver_updated exit=0 代表两项已更换、读回核对及同步。
-空间不足、运行中、文件冲突时停止。不要强制删除锁或备份。意外中断后，重启并再次调用可复核已知状态。
-本卡 R11.sh restore 只用于恢复配套 pair-rx15a。恢复后勿继续自动更新，避免再次安装。
-完成更新后取卡，再连接手机并在 MEDIA 中测试。测试结束后断开手机并保持车机通电，等接收器退出后再插卡导出日志。
-请核对 pair_check_attempt, rx15_decoder_check, video_config, video_backend, decoder_first_picture, decoder_frames, decode_fail, oem_video, oem_skip, oem_error, receiver_oem_layer, rtsp_step, ui_notice, setup_enter, stream_meta, setup_error, rtsp_reject, control_failure, event_summary, timing_summary, media_stage, session_end, session_stop、ncm_binding、iap2_begin, iap2_availability_to_start_ms, control_path, iap2_start_ack, iap2_summary, iap2_retry, mdns6、control_ipv6、control_ncm、control_summary 和 decoded_frames。读写结束后取回电脑。请勿公开原始日志。
-测试版会保留至回滚或下次更新，不自动切换接口。无画面时请保持手机连接 4 分钟再拔线。
+R11 pair-rx15b incremental update d2 | K0742 development card
 
-RX15b d2: 1344 KiB temporary, 1600 KiB after activation, plus filesystem overhead. See r11_space_phase in update.txt.
+Only for a verified pair-rx15a installation. The test layout uses NCM
+configuration 6, control 3, data 4, notification 0x87, IN 0x88 and OUT 0x06.
+The receiver stops if the layout differs. It does not switch automatically.
+
+Park and keep power stable. Disconnect the phone and network adapter.
+Wait 60 seconds after the interface is ready, then insert the card in SD1.
+There is no progress dialog. Wait at least two minutes and let all I/O finish.
+Do not remove the card, press MEDIA, restart or interrupt power during I/O.
+
+This update replaces mmi-carplay-live and checksums.txt (461,738 bytes)
+and reuses seven files. Preserve the original installation and all backups,
+including R11-backup-rx15a and R11-backup-rx4 through R11-backup-rx14.
+Cleanup applies only to recognized staging and temporary application files.
+Keep all system files, logs, user data and backups.
+
+Read the new R11-RESULT.txt entry and joint-diag/logs/r11-N/update.txt.
+r11_mode=delta release=pair-rx15b-d2 identifies this installer.
+r11_delta=verified and result=receiver_updated exit=0 confirm replacement,
+readback and synchronization. Check r11_space_phase for storage details.
+Staging reserves 1,344 KiB and the final check requires 1,600 KiB, each
+plus filesystem overhead. verified_but_free_space_low means the verified
+replacement is already active despite exit 72.
+
+Stop on low space, conflicts or a busy receiver. Never force removal of
+locks or backups. After an interruption, restart and rerun to check state.
+R11.sh restore applies only to the matching pair-rx15a backup. Avoid
+running the automatic update again after a deliberate rollback.
+
+After the update remove the card, connect the phone and test in MEDIA.
+If no picture appears, leave the phone connected for four minutes.
+Disconnect the phone, keep power on and wait for the receiver to exit.
+Reinsert the card to export logs. Wait for I/O to finish before removal.
+Check pairing, NCM, iAP2, control and session stages, video_config,
+video_backend, decoder_first_picture, decoder_frames and decode_fail.
+Record visible output separately. Keep raw logs private.
+The test build stays installed until rollback or replacement.

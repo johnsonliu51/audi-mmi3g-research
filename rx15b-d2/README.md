@@ -1,43 +1,39 @@
-# RX15b-d2 开发评审 / Developer review
+# RX15b-d2 developer review
 
-2026-12-17 · HN+_CN_AU3G_K0742 · QNX 6.3.2 · SH7785 little-endian
+December 17, 2026 · HN+_CN_AU3G_K0742 · QNX 6.3.2 · SH7785 little-endian
 
-**实车已收到 iPhone 的 H.264 High Profile 视频配置。尚未确认车机显示出第一帧手机画面。** 最近一次成功安装的是 RX15a。RX15b-d2 已写入测试卡，等待实车安装和连接验证。
+**RX13 and RX14 received H.264 video configuration from an iPhone. We have yet to confirm a live phone picture on the factory display.** RX15a is the last confirmed installation. RX15b-d2 passed offline tests and SD readback. Vehicle testing is pending.
 
-**The phone reached video configuration on RX13 and RX14. A visible frame on the factory display remains unconfirmed.** RX15a is the last confirmed installation. RX15b-d2 has passed offline checks and SD readback only.
+[Download the source ZIP](R11-pair-rx15b-d2-source.zip) · [SHA-256](SHA256SUMS) · [Space checks](delta/space.c) · [Updater](delta/ready/R11.sh) · [Earlier builds](../archive/README.md)
 
-[下载源码 / Source ZIP](R11-pair-rx15b-d2-source.zip) · [SHA-256](SHA256SUMS) · [空间检查源码](delta/space.c) · [更新脚本](delta/ready/R11.sh) · [历史版本](../archive/README.md)
+This source snapshot is for developers. The incremental installer requires a verified RX15a installation and matching rollback files. **Do not copy this ZIP to a vehicle SD card.** It excludes target binaries, the SDK, firmware, a diagnostic bootstrap, credentials, pairing records and raw vehicle logs. Public Review 1 remains the historical RX1 package.
 
-这是开发者源码快照。增量逻辑只适用于已核验的 RX15a 开发环境。没有提供原厂车机首次安装包、自动启动入口或可直接插卡的镜像。请勿将源码解压到车机 SD 卡上。历史 Public Review 1 仍对应 RX1。
+## Vehicle evidence
 
-Source review only. The incremental installer expects an existing verified RX15a installation and matching rollback files. Do not copy this archive to a vehicle SD card. It excludes the target binaries, SDK, firmware, personal credentials, pairing records and raw vehicle logs.
-
-## 实车记录 / Vehicle evidence
-
-| 版本 | 已观察到的结果 | 仍需验证 |
+| Build | Observation | What remains open |
 | --- | --- | --- |
-| RX2–RX6 | 六次记录完成 Lockdown 配对和 iAP2 配件认证 | 后续版本能否稳定复现 |
-| RX10–RX12 | 代码改用配置 6、控制接口 3、数据接口 4，处理通知端点 `0x87` 和投屏控制消息 | 仅在指定布局上测试，未证明所有手机都适用 |
-| RX13 | 配对检查成功，进入 `video_session`，收到 `profile=100 level=30`，即 High Profile 3.0。旧解码路径在视频配置阶段退出 52 | 尚未证明能解码手机首帧 |
-| RX14 | `oem_skip=high_config`，记录到一组 SPS/PPS，视频阶段退出 52 | 未证实原厂播放器能显示该码流 |
-| RX15 | 两次安装停止，退出 65 | 不能作为已运行的实车版本 |
-| RX15a | 第 39 次更新成功，第 40 次确认已安装。随后 `pair_check_attempt=1 result=-3`，在 `phone_pair_check` 退出 56 | 本次连接没有走到视频阶段 |
-| RX15b-d1 | 第 41 次在复制前停止，退出 72。可用 1,985 KiB，要求 2,051 KiB，旧缓存清理数为 0 | 车机仍是 RX15a |
-| RX15b-d2 | SD 卡上 8 项文件读回一致，接收器与 d1 相同 | 等待车机回执和新会话 |
+| RX2–RX6 | Six runs completed Lockdown pairing and iAP2 accessory authentication. | Reliability on later builds |
+| RX10–RX12 | The code selects USB configuration 6, control interface 3 and data interface 4. It handles notifications on `0x87` and projection control messages. | Compatibility with other device layouts |
+| RX13 | Pairing passed. The receiver reached `video_session` with `profile=100 level=30` (High Profile 3.0). The earlier decoder path stopped at configuration with exit 52. | Decoding the first phone frame |
+| RX14 | The receiver logged `oem_skip=high_config` with one SPS/PPS pair and exited 52 during video setup. | Factory player support for this stream |
+| RX15 | Two installation attempts stopped with exit 65. | No confirmed run of this build |
+| RX15a | Attempt 39 installed the receiver. Attempt 40 confirmed it. The next phone session reported `pair_check_attempt=1 result=-3` and exited 56 at `phone_pair_check`. | Pairing failed before video setup |
+| RX15b-d1 | Attempt 41 exited 72 before copying. Available space was 1,985 KiB against a 2,051 KiB requirement. Cache cleanup removed zero files. | RX15a remained installed |
+| RX15b-d2 | All eight SD files matched their expected hashes. The receiver is identical to d1. | Installation receipt and a new phone session |
 
-Exit 52 occurred at different stages across releases. RX5 waited for network control. RX13 and RX14 reached video configuration. Compare the stage and build together with the exit code. RX15a stopped earlier at pairing (56). Attempt 41 stopped in the installer (72) before the new receiver ran.
+Read the exit code together with the build and stage. RX5 exited 52 while waiting for network control. RX13 and RX14 reached video configuration before the same exit code.
 
-## 改动与验证范围 / Changes and limits
+## Changes and limits
 
-- **视频**　RX15 引入 libavc 软解码路径，目标为 720×432、8 位 4:2:0、低延迟 High Profile 3.0/3.1，单个访问单元上限 128 KiB，解码器分配预算 6 MiB。主机测试无法验证车机显示层或实时帧率。
-- **计时**　RX15b 调整 SH4 GCC 3.3.5 构建下的计时处理，保留原有信任、协议和超时设置。退出 56 是否消失仍待实测。
-- **空间**　d2 将暂存期间预留从 1,600 降至 1,344 KiB，另计 8 个分配单元，并按新旧文件中较大的一组计算暂存需求。按第 41 次的 `unit=1` 计算，安装门槛为 1,799 KiB，余量约 186 KiB。实际可用空间会变化。
-- **回滚**　更新两个文件，复用七个文件。提交前失败时清理已识别的暂存文件。同步和校验后复查 1,600 KiB 加 8 个分配单元的剩余空间。若出现 `verified_but_free_space_low`，接收器已经替换且通过校验，安装器返回 72，不会再开始一次复制。
-- **离线验证**　开发环境中的 57 项模拟安装测试通过，包含 1,985 KiB 安装与回滚、差 1 字节、提交前空间下降、断电恢复和文件冲突。这套测试依赖本地历史版本夹具，未随源码分发。下方检查可单独复现。
+- **Video.** RX15 added libavc software decoding for low-delay High Profile 3.0/3.1 at 720×432, 8-bit 4:2:0. The limits are 128 KiB per access unit and 6 MiB for decoder allocations. Host tests cannot establish the display output or real-time frame rate on the vehicle.
+- **Timing.** RX15b adjusts timing on SH4 builds compiled with GCC 3.3.5. Trust settings, protocol behavior and timeout values remain unchanged. A vehicle run must confirm whether exit 56 recurs.
+- **Storage.** During staging, d2 reduces the reserve from 1,600 to 1,344 KiB, adds eight allocation units and budgets for the larger of the old and new file sets. At attempt 41's `unit=1`, the threshold is 1,799 KiB, leaving about 186 KiB of headroom. Actual free space may change.
+- **Recovery.** The updater replaces two files, reuses seven and cleans up identified staging files on pre-commit failure. After synchronization and verification it checks for 1,600 KiB plus eight allocation units. If it reports `verified_but_free_space_low`, the verified replacement is already active. The installer returns 72 without starting another copy.
+- **Installer tests.** All 57 simulations passed, including installation and rollback at 1,985 KiB, a one-byte shortfall, loss of space before commit, interrupted updates and file conflicts. These simulations rely on local historical fixtures excluded from the ZIP.
 
-## Reproduce offline checks / 复现离线检查
+## Reproduce the offline checks
 
-On Linux use Python 3.10+, GCC, pthreads, AddressSanitizer and FFmpeg with libx264. Start in this directory after downloading the ZIP and checksum file.
+On Linux use Python 3.10+, GCC, pthreads, AddressSanitizer and FFmpeg with libx264. Start in the directory containing the ZIP and checksum file.
 
 ```sh
 sha256sum -c SHA256SUMS
@@ -50,13 +46,13 @@ gcc -Wall -Werror -DSPACE_TEST delta/space.c -o check-space
 ./check-space
 ```
 
-The offline run passed eight Baseline/High combinations, 120 frames across stream changes, a 300-frame sequence and negative cases. The two-picture synthetic test reported a peak of 6,074,442 bytes for decoder allocations. This excludes the rest of the receiver and the operating system.
+The offline run passed eight Baseline/High combinations, a 120-frame stream-switch test, a 300-frame sequence and negative cases. The two-picture synthetic test reported a peak of 6,074,442 bytes for decoder allocations. This excludes the rest of the receiver and operating system.
 
-The ZIP root keeps the RX15b receiver name. Use `delta/` for d2. The embedded `r11/card/` scripts are historical. The four files in [delta/](delta/) mirror the ZIP. See the ZIP's README for SH4 build settings and `r11/port/libavc/PROVENANCE.md` for decoder changes. Project code uses GPL-3.0-only. The archive includes the third-party notices, including libavc's Apache-2.0 license and NOTICE.
+The ZIP root retains the RX15b receiver name. Use `delta/` for d2. The embedded `r11/card/` scripts are historical. The four files in [delta/](delta/) mirror the ZIP. See the ZIP's README for SH4 build settings and `r11/port/libavc/PROVENANCE.md` for decoder changes. Project code uses GPL-3.0-only. The archive includes third-party notices, including libavc's Apache-2.0 license and NOTICE.
 
-## 下次实车验收 / Next vehicle check
+## Next vehicle check
 
-1. 先核对 `release=pair-rx15b-d2`、`r11_delta=verified` 和 `result=receiver_updated exit=0`。仅写卡成功无法证明车机已更新。
-2. 核对新会话的构建版本、`pair_check_attempt`、`stage` 和退出码。若仍为 56，优先复查配对阶段。
-3. 若进入视频阶段，分别记录 `video_backend`、`decoder_first_picture`、`decoder_frames` 和屏幕目视结果。离线自检帧不计入手机实车画面。
-4. 反馈只需版本、阶段、计数、错误码和是否看到画面。请勿上传原始日志、设备标识、配对记录或凭据。
+1. Confirm `release=pair-rx15b-d2`, `r11_delta=verified` and `result=receiver_updated exit=0`. SD readback alone cannot confirm installation.
+2. Record the new session's build, `pair_check_attempt`, stage and exit code. If exit 56 recurs, investigate pairing first.
+3. If the receiver reaches video setup, record `video_backend`, `decoder_first_picture`, `decoder_frames` and what appeared on the display separately. Exclude synthetic self-test frames from live results.
+4. Share only the build, stage, counters, error codes and visual observations. Keep logs, device identifiers, pairing records and credentials private.
