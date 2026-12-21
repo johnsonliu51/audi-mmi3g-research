@@ -1,15 +1,17 @@
 # Native wired CarPlay research for Audi MMI 3G Plus
 
-## RX15b-d2 developer review · 2026-12-17
+## RX22 developer review
 
-**RX13 reached H.264 High Profile video configuration. Live display remains unconfirmed.** RX15a is the last verified installation. RX15b includes a timing correction and d2 revises installer space checks. Neither change has been confirmed on the vehicle.
+**Wired CarPlay has displayed a live iPhone picture on the factory K0742 screen.** The tester could return to the CarPlay Home screen and open Apple Maps. Selecting other apps produced no visible response in the last reported test.
 
-[Developer review and test results](rx15b-d2/README.md) · [RX15b-d2 source ZIP](rx15b-d2/R11-pair-rx15b-d2-source.zip) · [SHA-256](rx15b-d2/SHA256SUMS)
+RX22 is ready for a parked vehicle test. It tries the factory media player after the first software-decoded frame and can return to software decoding. Hardware acceleration, improved responsiveness, wired audio and the revised controls still need vehicle confirmation.
+
+[RX22 results and open issues](rx22/README.md) · [Source ZIP](rx22/R11-pair-rx22-source.zip) · [SHA-256](rx22/SHA256SUMS)
 
 ## Start here
 
 - **Owners** — No first-install package is available for stock units. Keep the source ZIP off the vehicle SD card. [Installation requirements](docs/install.md)
-- **Developers** — [Build history, offline checks and next vehicle test](rx15b-d2/README.md) · [Field results](docs/field-results.md)
+- **Developers** — [Build history, offline checks and next vehicle test](rx22/README.md) · [Field results](docs/field-results.md)
 - **Earlier versions** — [Archive index](archive/README.md). Public Review 1 covers RX1.
 
 The project targets the original MMI 3G Plus, using its AMI USB port and factory display, without an external CarPlay box. The only vehicle target tested so far is **HN+_CN_AU3G_K0742 / QNX 6.3.2 / SH7785 little-endian**.
@@ -26,7 +28,7 @@ Download one verified SD-card package, extract it to an empty compatible SD card
 
 The SD-card MFi credential-import interface has been implemented and successfully tested on the physical K0742 MMI. The December 13 installer recorded `mfi_import=success` and exit 0; a subsequent receiver run recorded `identity_source=provisioned` and `r11_local_identity=opened`. The local import and subsequent receiver loading are completed milestones, not pending feature development. The published consolidated importer still needs a regression run against the vehicle; a cold-power-cycle persistence test was not recorded.
 
-## Progress through December 17, 2026
+## Progress through RX22
 
 | Area | Status |
 | --- | --- |
@@ -35,12 +37,14 @@ The SD-card MFi credential-import interface has been implemented and successfull
 | Peer MFi / iAP2 authentication | Vehicle-tested success starting RX2 (AA05 + 1D02) |
 | USB and IPv6 | USBMUX connection and IPv6 neighbor discovery observed |
 | Lockdown pairing | Vehicle-tested success in six RX2–RX6 runs |
-| Network and video | RX13 and RX14 reached video configuration, then exited 52 in `video_session` |
-| Latest vehicle run | RX15a exited 56 at `phone_pair_check` |
-| Installation | RX15b-d1 stopped before copying. The d2 installer passed 57 simulated cases. Vehicle confirmation pending |
-| Display/audio | Synthetic High Profile decoding passed offline. Live phone picture and audible phone audio remain unverified |
+| Live video | RX18b produced a partial picture. RX19 reached full-screen display, with low apparent resolution and lag reported |
+| App navigation | Home and Apple Maps were visible. Other app selections remain unresolved |
+| Installation | RX19 is the last confirmed vehicle installation. RX22 passed SD card readback. Vehicle installation is pending |
+| Video decoding | RX22 adds an experimental OEM player path for eligible High Profile streams and software fallback |
+| Controls and audio | RX21a panel handling, MEDIA exit and wired PCM output retained in RX22. Offline checks passed |
+| Phone trust | Repeated iPhone trust prompts remain unresolved |
 | Fresh SD installation | No validated stock installer. PR1 remains a historical RX1 development package |
 
-Use the [RX15b-d2 source snapshot and test guide](rx15b-d2/README.md) for current development. The top-level [r11/](r11/) and [tests/](tests/) retain the earlier baseline for reproducibility. See [factory controls](docs/controls.md), [earlier build instructions](docs/build.md) and [licenses](docs/licenses.md).
+Use the [RX22 source snapshot and test guide](rx22/README.md) for current development. The top-level [r11/](r11/) and [tests/](tests/) retain the earlier baseline for reproducibility. See [factory controls](docs/controls.md), [earlier build instructions](docs/build.md) and [licenses](docs/licenses.md).
 
 PR1 includes the target runtime and menu assets listed in its [distribution notice](public-review/NOTICE.txt). Firmware, the diagnostic bootstrap, QNX SDK, owner credentials, phone pairing records and raw vehicle logs are excluded.

@@ -1,6 +1,6 @@
 # SD installation status
 
-> **December 17, 2026** · [RX15b-d2 source and test results](../rx15b-d2/README.md). This page covers earlier builds. No first-install package is available for stock units.
+> [RX22 developer review](../rx22/README.md) · Live CarPlay video has been observed on K0742. RX22 vehicle testing is pending. No stock installer is available.
 
 ## [Public Review 1](../public-review/README.md)
 

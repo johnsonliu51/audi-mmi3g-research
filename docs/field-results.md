@@ -1,8 +1,6 @@
 # Field results
 
-> **December 17, 2026** · [RX15b-d2 source and test results](../rx15b-d2/README.md). This page covers earlier builds. No first-install package is available for stock units.
->
-> RX13 and RX14 reached video configuration. RX15a installed but stopped at phone pairing (56). RX15b-d1 stopped before copying (72). RX15b-d2 awaits vehicle testing.
+> [RX22 developer review](../rx22/README.md) · Live CarPlay video has been observed on K0742. RX22 vehicle testing is pending. No stock installer is available.
 
 Updated December 14, 2026. These observations apply to one K0742 head unit and a Lightning iPhone. RX2–RX6 confirm Lockdown pairing and iAP2 accessory authentication; network control connection and live phone media remain unverified.
 

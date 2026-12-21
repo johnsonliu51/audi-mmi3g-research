@@ -1,6 +1,8 @@
 # Historical builds
 
-[Current RX15b-d2 source and test results](../rx15b-d2/README.md) · December 17, 2026
+[Current RX22 developer review](../rx22/README.md)
+
+[RX15b-d2 source and test results](../rx15b-d2/README.md) · December 17, 2026
 
 These links preserve earlier research and build references. There is no stock installation release.
 
