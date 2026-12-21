@@ -1,5 +1,7 @@
 # Field results
 
+[Compare vehicles and firmware](shared-research.md) · [Submit a test report](https://github.com/johnsonliu51/audi-mmi3g-research/issues/new?template=vehicle-report.md)
+
 > [RX22 developer review](../rx22/README.md) · Live CarPlay video has been observed on K0742. RX22 vehicle testing is pending. No stock installer is available.
 
 Updated December 14, 2026. These observations apply to one K0742 head unit and a Lightning iPhone. RX2–RX6 confirm Lockdown pairing and iAP2 accessory authentication; network control connection and live phone media remain unverified.

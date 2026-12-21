@@ -1,5 +1,7 @@
 # Native wired CarPlay research for Audi MMI 3G Plus
 
+[Shared research by vehicle and firmware](docs/shared-research.md) · [Submit a test report](https://github.com/johnsonliu51/audi-mmi3g-research/issues/new?template=vehicle-report.md)
+
 ## RX22 developer review
 
 **Wired CarPlay has displayed a live iPhone picture on the factory K0742 screen.** The tester could return to the CarPlay Home screen and open Apple Maps. Selecting other apps produced no visible response in the last reported test.
@@ -14,7 +16,7 @@ RX22 is ready for a parked vehicle test. It tries the factory media player after
 - **Developers** — [Build history, offline checks and next vehicle test](rx22/README.md) · [Field results](docs/field-results.md)
 - **Earlier versions** — [Archive index](archive/README.md). Public Review 1 covers RX1.
 
-The project targets the original MMI 3G Plus, using its AMI USB port and factory display, without an external CarPlay box. The only vehicle target tested so far is **HN+_CN_AU3G_K0742 / QNX 6.3.2 / SH7785 little-endian**.
+The project targets the original MMI 3G Plus, using its AMI USB port and factory display, without an external CarPlay box. The first vehicle tested was a 2014 Audi S5 (B8.5) running **HN+_CN_AU3G_K0742 / QNX 6.3.2 / SH7785 little-endian**.
 
 ## End-user goal
 
