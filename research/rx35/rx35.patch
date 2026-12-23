@@ -1,0 +1,221 @@
+--- a/port/carkit_live.c
++++ b/port/carkit_live.c
+@@ -42,6 +42,8 @@
+  }else{
+   v.updates++;
+   if(!distance_seen&&((r->have_index&&(!v.have_index||v.index!=r->index))||v.state!=r->state||(!v.have_index&&index_seen)))v.have_distance=0;
++  if(v.requested&&(v.updates<=12||!(v.updates%64)))
++   printf("rx35_pre_filter state=%u state_field=%u index_field=%u index_valid=%u distance_field=%u cache_reset=%u\n",v.state,state_seen,index_seen,v.have_index,distance_seen,(unsigned)(state_seen&&v.state!=1));
+   if(state_seen&&v.state!=1){v.have_index=v.have_distance=0;memset(v.used,0,sizeof v.used);}
+  }
+  v.matched=0;
+--- a/port/gf_stream.c
++++ b/port/gf_stream.c
+@@ -3,6 +3,7 @@
+ #define _POSIX_C_SOURCE 200112L
+ #include <stdint.h>
+ #include "gf_stream.h"
++extern void cp_video_usb_poll(void);
+ #include "oem_player.h"
+ #include <dlfcn.h>
+ #include <spawn.h>
+@@ -156,6 +157,7 @@
+  if(!rc)rc=g.finish(ctx);
+  g.wait_ns+=now_ns()-b;
+  g.end(ctx);g.upload_ns+=now_ns()-start;
++ cp_video_usb_poll();
+  if(!rc)g.pixels+=(uint64_t)width*height;
+  return rc;
+ }
+@@ -566,7 +568,7 @@
+   g.previous=malloc(576000);
+   printf("display_delta=%s cache_bytes=%u\n",g.previous?"active":"full",g.previous?576000u:0u);
+  }
+- if(width==720&&!video_layer)choose_scale();puts("display_open=gf_ready");g.started=now_ns();return g.started?0:display_error("clock",0);
++ if(width==720&&!video_layer&&!g.previous)choose_scale();puts("display_open=gf_ready");g.started=now_ns();return g.started?0:display_error("clock",0);
+ }
+ static int stream_picture(void *unused,const struct cp_h264_picture *p) {
+  uint64_t now=now_ns();if(!now||now<g.started||(!continuous&&now-g.started>=UINT64_C(5000000000)))return -1;
+--- a/port/live_service.c
++++ b/port/live_service.c
+@@ -70,7 +70,7 @@
+  struct mmi_live_service *s=v;unsigned char out[512];size_t n;
+  if(r->response){
+   struct panel *p=&s->panel;
+-  if(!r->has_cseq||!r->cseq||r->cseq>p->seq){p->other++;return 0;}
++  if(!r->has_cseq||!r->cseq||r->cseq>p->seq){if(!p->other)printf("rx35_panel_reply status=%u cseq_present=%d cseq_zero=%d ahead=%d\n",(unsigned)r->response,!!r->has_cseq,r->has_cseq&&!r->cseq,r->has_cseq&&r->cseq>p->seq);p->other++;return 0;}
+   if(r->cseq<=p->last_ack){p->duplicates++;return 0;}
+   if(r->response>=200)p->last_ack=r->cseq;
+   if(r->response>=200&&r->response<300){
+--- a/port/native/include/cp_phone.h
++++ b/port/native/include/cp_phone.h
+@@ -4,6 +4,9 @@
+ #include "cp_usb.h"
+ #include "protocol/lockdown_channel.h"
+ struct cp_phone;
++void cp_video_usb_begin(struct cp_phone *);
++void cp_video_usb_end(void);
++void cp_video_usb_poll(void);
+ struct cp_phone *cp_phone_open(const struct cp_usb_info *,char *,size_t);
+ int cp_phone_connect(struct cp_phone *,uint16_t port,uint32_t timeout_ms,mmi_ld_stream *);
+ /* Call immediately after the single CarKit service opens. */
+--- a/port/native/src/phone.c
++++ b/port/native/src/phone.c
+@@ -7,6 +7,9 @@
+ #include <string.h>
+ #include <stdio.h>
+ struct cp_phone { mmi_mux_host host;struct cp_usb *usb;unsigned streams,live_events;mmi_mux_connection_handle service;uint32_t sequence;uint64_t last; };
++static struct cp_phone *video_phone;
++static uint64_t video_last;
++static unsigned video_max_gap,video_polls,video_errors;
+ struct connection { struct cp_phone *phone;mmi_mux_connection_handle handle; };
+ static uint64_t now(void)
+ { struct timespec t;if (clock_gettime(CLOCK_MONOTONIC,&t)) return 0;return (uint64_t)t.tv_sec*1000+(unsigned)t.tv_nsec/1000000; }
+@@ -125,7 +128,9 @@
+ failed:
+     fprintf(stderr,"usbmux_version_failed state=%d error=%d\n",(int)p->host.state,p->host.failure);
+     if(error && capacity)snprintf(error,capacity,"USBMUX version handshake failed");
+-    mmi_mux_host_close(&p->host,now());mmi_mux_host_clear(&p->host);close_usb(p);free(p);return NULL;
++    if(video_phone==p)video_phone=NULL;
++ if(video_polls)printf("rx35_usb polls=%u max_gap_ms=%u errors=%u\n",video_polls,video_max_gap,video_errors);
++ mmi_mux_host_close(&p->host,now());mmi_mux_host_clear(&p->host);close_usb(p);free(p);return NULL;
+ }
+ int cp_phone_connect(struct cp_phone *p,uint16_t port,uint32_t timeout,mmi_ld_stream *out)
+ {
+@@ -154,4 +159,24 @@
+     return p?mmi_mux_host_enable_live(&p->host,p->service):-1;
+ }
+ int cp_phone_close(struct cp_phone *p)
+-{ if (!p) return 0;if (p->streams) return -1;mmi_mux_host_close(&p->host,now());mmi_mux_host_clear(&p->host);close_usb(p);free(p);return 0; }
++{ if (!p) return 0;if (p->streams) return -1;if(video_phone==p)video_phone=NULL;
++ if(video_polls)printf("rx35_usb polls=%u max_gap_ms=%u errors=%u\n",video_polls,video_max_gap,video_errors);
++ mmi_mux_host_close(&p->host,now());mmi_mux_host_clear(&p->host);close_usb(p);free(p);return 0; }
++
++/* Same thread as the service loop. Only pump the USB multiplexor. No nested
++ * TLS, control, display, or lwIP callbacks. Limit idle polling to 1 ms. */
++
++
++
++void cp_video_usb_begin(struct cp_phone *p){video_phone=p;video_last=now();}
++void cp_video_usb_poll(void){
++ struct cp_phone *p=video_phone;
++ uint64_t t;int rc;
++ if(!p||!p->usb||p->host.state!=MMI_MUX_HOST_READY)return;
++ t=now();if(!t||t<video_last||t-video_last<32)return;
++ if(t-video_last>video_max_gap)video_max_gap=(unsigned)(t-video_last);
++ video_last=t;video_polls++;
++ rc=pump(p,t,1);
++ if(rc<0&&rc!=-2){video_errors++;video_phone=NULL;}
++}
++void cp_video_usb_end(void){video_phone=NULL;}
+--- a/port/oem_player.c
++++ b/port/oem_player.c
+@@ -53,8 +53,8 @@
+  * sequence words after copies. The producer never overwrites unread slots. */
+ int player_push(struct player *p,const unsigned char *s,size_t n){
+  unsigned j=p->published;
+- if(j>=COUNT||j-p->consumed>=RING)return -1;
+- if(movie_slot(p->slots[j%RING],s,n))return -1;
++ if(j>=COUNT||j-p->consumed>=RING){fprintf(stderr,"rx35_oem=queue_full pending=%u\n",j-p->consumed);return -1;}
++ if(movie_slot(p->slots[j%RING],s,n)){fprintf(stderr,"rx35_oem=slot_format size=%u\n",(unsigned)n);return -1;}
+  BARRIER();p->published=j+1;return 0;
+ }
+ /* MP4 readers may take a short reply for EOF. Stitch adjacent extents
+--- a/port/protocol/usbmux_host.c
++++ b/port/protocol/usbmux_host.c
+@@ -656,7 +656,8 @@
+     c->send_next += (uint32_t)n;
+     if (in_flight) c->live_extra = 1;
+     else c->deadline_ms = c->pair_until_ms ? c->pair_until_ms :
+-                          deadline(now, h->acknowledgement_timeout_ms);
++                          deadline(now, c->live && n <= 256u && h->acknowledgement_timeout_ms == 5000u
++                              ? 12000u : h->acknowledgement_timeout_ms);
+     if (c->live) report(h, "mux.live.tx", (uint32_t)n, in_flight);
+     if (c->pair_until_ms) report(h, "mux.pair.segment", (uint32_t)n, (uint32_t)(length - n));
+     *accepted = n;
+--- a/port/stack_test.c
++++ b/port/stack_test.c
+@@ -1222,7 +1222,20 @@
+  if(lstat(PHONE_PARENT,&s))return cache_problem("parent_stat");
+  if(!S_ISDIR(s.st_mode))return cache_problem("parent_type");
+  if(s.st_uid!=geteuid())return cache_problem("parent_owner");
+- if(s.st_mode&022)return cache_problem("parent_writable");
++ if(s.st_mode&022){
++  /* Owner-only repair on the project directory. Never follow a changed pathname. */
++  struct stat pinned,again;
++  int fd=open(PHONE_PARENT,O_RDONLY|O_NONBLOCK);
++  if(fd<0)return cache_problem("parent_open");
++  if(fstat(fd,&pinned)||!S_ISDIR(pinned.st_mode)||pinned.st_uid!=geteuid()||
++     pinned.st_dev!=s.st_dev||pinned.st_ino!=s.st_ino||
++     fchmod(fd,(pinned.st_mode&07777)&~022)||fstat(fd,&again)||
++     (again.st_mode&022)||lstat(PHONE_PARENT,&s)||!S_ISDIR(s.st_mode)||
++     s.st_mode!=again.st_mode||s.st_uid!=geteuid()||s.st_dev!=again.st_dev||s.st_ino!=again.st_ino){
++   close(fd);return cache_problem("parent_restrict");
++  }
++  close(fd);puts("phone_cache_parent=restricted");
++ }
+  if(lstat(PHONE_DIR,&s)){
+   if(errno!=ENOENT)return cache_problem("dir_stat");
+   if(!create)return 1;
+@@ -1459,7 +1472,7 @@
+   puts(player_probe()?"oem_ipc_probe=unavailable software_fallback=1":"oem_ipc_probe=pass");
+   puts("display_guard_selftest=pass");
+   if(rx15_decode_check())return 65;
+-  puts("R11_PLATFORM revision=r11 build=pair-rx34 target=K0742 arch=SH7785 receiver_started=0");
++  puts("R11_PLATFORM revision=r11 build=pair-rx35 target=K0742 arch=SH7785 receiver_started=0");
+   return 0;
+  }
+  if(argc==2 && !strcmp(argv[1],"--speaker-check"))return mmi_speaker_check();
+@@ -1472,7 +1485,7 @@
+   puts("receiver_component_failure=display_guard");return 61;
+  }
+  if(automatic){
+-  puts("receiver_revision=r11 entry=direct build=pair-rx34");
++  puts("receiver_revision=r11 entry=direct build=pair-rx35");
+   ami_inventory();
+   printf("provisioning_files accessory_identity=%s phone_pair_record=%s\n",item_state(argv[2],1),item_state(argv[3],0));
+  }else{
+@@ -1709,7 +1722,10 @@
+   }
+   if(service){
+    uint64_t before=now(NULL),after,previous=frames;
+-   int result=mmi_live_service_step(service,t);
++   int result;
++   cp_video_usb_begin(phone);
++   result=mmi_live_service_step(service,t);
++   cp_video_usb_end();
+    after=now(NULL);
+    if(before>=stamp)kit_ms+=before-stamp;
+    if(after>=before)svc_ms+=after-before;
+@@ -1766,7 +1782,7 @@
+  printf("session_exit=%d decoded_phone_frames=%lu display_cleanup=%d real_carplay=user_visual_confirmation_required\n",rc,(unsigned long)frames,display_cleanup);
+  if(automatic){
+   const char *id_state=local_ready?"opened":(auth_checked&&auth_rc==40?"unavailable":"not_checked");
+-  printf("R11_SUMMARY build=pair-rx34 local_identity=%s ipv6_ready=%d control_ready=%d decoded_frames=%lu blocker=%s primary=%d exit=%d usb_restore=%d display_cleanup=%d\n",
++  printf("R11_SUMMARY build=pair-rx35 local_identity=%s ipv6_ready=%d control_ready=%d decoded_frames=%lu blocker=%s primary=%d exit=%d usb_restore=%d display_cleanup=%d\n",
+          id_state,ipv6_ready,control_ready,(unsigned long)frames,first_rc?first_stage:"none",first_rc,rc,restore,display_cleanup);
+  }
+ #ifdef __QNXNTO__
+--- a/port/video_route.c
++++ b/port/video_route.c
+@@ -5,6 +5,11 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <stdio.h>
++#ifdef __QNXNTO__
++extern void cp_video_usb_poll(void);
++#else
++static void cp_video_usb_poll(void){}
++#endif
+ #define CACHE (768u*1024)
+ struct route{
+  struct cp_screen_decoder sw;
+@@ -38,7 +43,7 @@
+  while(!rc&&off<r->used){
+   unsigned n;memcpy(&n,r->cache+off,4);off+=4;
+   r->silent=off+n<r->used;
+-  rc=r->sw.frame(r->sw.context,r->cache+off,n,0);off+=n;
++  rc=r->sw.frame(r->sw.context,r->cache+off,n,0);off+=n;cp_video_usb_poll();
+  }
+  r->silent=0;forget(r);return rc;
+ }
